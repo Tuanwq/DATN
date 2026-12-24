@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "dd6ecc58-1ff6-44a8-a8dc-dcdfaf7c6cfc",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "E:\\DATN\\DATN\\docs\\authentication\\03-dang-nhap.archify.json",
+  "output": "E:\\DATN\\DATN\\docs\\authentication\\03-dang-nhap.html",
+  "specification": {
+    "sha256": "1661ed3dbae8fb2296271d180e4721a1279cd60cd6dae90244756a57279a57a3",
+    "bytes": 11181
+  },
+  "artifact": {
+    "sha256": "756a367dd3a7ac53f3e6c85774f407e586bdd987d2c42581323387baeeba8499",
+    "bytes": 849440
+  }
+}

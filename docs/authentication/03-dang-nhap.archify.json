@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Trình tự đăng nhập và vòng đời phiên",
+    "locale": "vi",
+    "translations": {
+      "page.title": "{title}",
+      "legend.title": "Chú giải",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.export.button": "Xuất",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Máy chủ",
+      "viewer.kind.security": "Xác thực",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.external": "Bên ngoài",
+      "diagram.description.architecture": "Sơ đồ kiến trúc xác thực Sổ Tiền.",
+      "diagram.description.sequence": "Sơ đồ trình tự xác thực Sổ Tiền.",
+      "diagram.description.erd": "Sơ đồ quan hệ dữ liệu xác thực Sổ Tiền.",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Máy chủ",
+      "legend.architecture.security": "Xác thực",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.external": "Bên ngoài",
+      "legend.erd.pk": "Khóa chính",
+      "legend.erd.fk": "Khóa ngoại",
+      "legend.erd.uk": "Duy nhất",
+      "legend.erd.one": "Một",
+      "legend.erd.many": "Nhiều",
+      "legend.erd.optional": "Tùy chọn",
+      "legend.sequence.emphasis": "Yêu cầu chính",
+      "legend.sequence.return": "Phản hồi",
+      "legend.sequence.security": "Bước xác thực",
+      "legend.sequence.default": "Tương tác",
+      "legend.sequence.dashed": "Đề xuất"
+    },
+    "output": "docs/authentication/03-dang-nhap.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    }
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Người dùng",
+      "sublabel": "Nhập thông tin & đăng xuất",
+      "sources": [
+        {
+          "path": "apps/client/src/screens/login.tsx",
+          "line": 29,
+          "end_line": 45,
+          "label": "Gửi form và xóa mật khẩu"
+        },
+        {
+          "path": "apps/client/src/screens/settings.tsx",
+          "line": 346,
+          "end_line": 358,
+          "label": "Thao tác đăng xuất"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Ứng dụng",
+      "sublabel": "Expo Router · Zustand",
+      "sources": [
+        {
+          "path": "apps/client/src/hooks/use-auth.ts",
+          "line": 39,
+          "end_line": 137,
+          "label": "Hoàn tất, khôi phục và đăng xuất"
+        },
+        {
+          "path": "apps/client/src/app/_layout.tsx",
+          "line": 17,
+          "end_line": 58,
+          "label": "Khởi động, hẹn giờ và route guard"
+        },
+        {
+          "path": "apps/client/src/services/session-storage.ts",
+          "line": 1,
+          "end_line": 15,
+          "label": "SecureStore trên Android"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "Dịch vụ mật khẩu và phiên",
+      "sources": [
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 90,
+          "end_line": 107,
+          "label": "Kiểm tra và trả phiên"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 184,
+          "end_line": 208,
+          "label": "GET session và POST logout"
+        },
+        {
+          "path": "apps/api/src/auth/password.ts",
+          "line": 27,
+          "end_line": 39,
+          "label": "Xác minh Argon2id và dummy hash"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "users · auth_sessions",
+      "sources": [
+        {
+          "path": "apps/api/src/auth/sessions.ts",
+          "line": 5,
+          "end_line": 37,
+          "label": "Tạo, tra cứu và thu hồi phiên"
+        },
+        {
+          "path": "apps/api/src/auth/tokens.ts",
+          "line": 1,
+          "end_line": 9,
+          "label": "Token ngẫu nhiên và SHA-256"
+        },
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 32,
+          "end_line": 44,
+          "label": "Hạn và thời điểm thu hồi"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 507,
+      "label": "Hiện có · đăng nhập bằng mật khẩu"
+    },
+    {
+      "from": 529,
+      "to": 826,
+      "label": "Hiện có · khôi phục, hết hạn và đăng xuất"
+    },
+    {
+      "from": 849,
+      "to": 994,
+      "label": "Đề xuất · giữ phiên opaque, siết vòng đời"
+    }
+  ],
+  "messages": [
+    {
+      "id": "enter",
+      "from": "user",
+      "to": "client",
+      "y": 160,
+      "label": "Nhập email và mật khẩu",
+      "variant": "default"
+    },
+    {
+      "id": "login",
+      "from": "client",
+      "to": "api",
+      "y": 190,
+      "label": "POST /api/auth/login",
+      "variant": "emphasis",
+      "note": "Client và API kiểm tra dữ liệu. API kiểm tra Origin và hạn mức."
+    },
+    {
+      "id": "lookup",
+      "from": "api",
+      "to": "db",
+      "y": 251,
+      "label": "Tra email chuẩn hóa",
+      "variant": "default"
+    },
+    {
+      "id": "hash",
+      "from": "db",
+      "to": "api",
+      "y": 281,
+      "label": "User và hash, hoặc rỗng",
+      "variant": "return",
+      "note": "API xác minh Argon2id. Khi thiếu hash, dùng hash giả."
+    },
+    {
+      "id": "unauthorized",
+      "from": "api",
+      "to": "client",
+      "y": 342,
+      "label": "Nếu sai: 401 INVALID_CREDENTIALS",
+      "variant": "return"
+    },
+    {
+      "id": "new-session",
+      "from": "api",
+      "to": "db",
+      "y": 372,
+      "label": "Lưu SHA-256 của token",
+      "variant": "security",
+      "note": "Token ngẫu nhiên 32 byte, hạn tuyệt đối 7 ngày."
+    },
+    {
+      "id": "granted",
+      "from": "api",
+      "to": "client",
+      "y": 433,
+      "label": "200 · cookie Web hoặc token Android",
+      "variant": "return",
+      "note": "Web gọi lại GET /session. Android lưu token ở SecureStore."
+    },
+    {
+      "id": "session-open",
+      "from": "client",
+      "to": "user",
+      "y": 494,
+      "label": "Phiên hợp lệ: mở màn nội bộ",
+      "variant": "return"
+    },
+    {
+      "id": "restore",
+      "from": "client",
+      "to": "api",
+      "y": 541,
+      "label": "GET /api/auth/session",
+      "variant": "emphasis",
+      "note": "Khi mở lại hoặc quay lại ứng dụng. Web gửi cookie, Android gửi Bearer nếu có."
+    },
+    {
+      "id": "read",
+      "from": "api",
+      "to": "db",
+      "y": 602,
+      "label": "Tra hash; kiểm hạn và thu hồi",
+      "variant": "security"
+    },
+    {
+      "id": "restored",
+      "from": "api",
+      "to": "client",
+      "y": 632,
+      "label": "200 phiên hợp lệ hoặc 401",
+      "variant": "return",
+      "note": "401 hoặc hết hạn trên client đưa về đăng nhập."
+    },
+    {
+      "id": "logout",
+      "from": "user",
+      "to": "client",
+      "y": 693,
+      "label": "Chọn Đăng xuất",
+      "variant": "default"
+    },
+    {
+      "id": "revoke",
+      "from": "client",
+      "to": "api",
+      "y": 723,
+      "label": "POST /api/auth/logout",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mark",
+      "from": "api",
+      "to": "db",
+      "y": 753,
+      "label": "Đặt revoked_at",
+      "variant": "security"
+    },
+    {
+      "id": "cleared",
+      "from": "api",
+      "to": "client",
+      "y": 783,
+      "label": "204 · Web xóa cookie",
+      "variant": "return",
+      "note": "Android xóa SecureStore; Zustand chuyển signed-out."
+    },
+    {
+      "id": "protected",
+      "from": "client",
+      "to": "api",
+      "y": 861,
+      "label": "Gọi API nghiệp vụ đã bảo vệ",
+      "variant": "dashed"
+    },
+    {
+      "id": "server-guard",
+      "from": "api",
+      "to": "db",
+      "y": 891,
+      "label": "Ràng buộc phiên, hạn nhàn rỗi, userId",
+      "variant": "dashed"
+    },
+    {
+      "id": "fail-closed",
+      "from": "api",
+      "to": "client",
+      "y": 921,
+      "label": "401 nếu phiên mất hiệu lực",
+      "variant": "dashed"
+    },
+    {
+      "id": "logout-all",
+      "from": "client",
+      "to": "api",
+      "y": 951,
+      "label": "Đăng xuất mọi thiết bị",
+      "variant": "dashed"
+    },
+    {
+      "id": "revoke-all",
+      "from": "api",
+      "to": "db",
+      "y": 981,
+      "label": "Thu hồi các phiên còn hiệu lực",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hiện có · phiên lưu phía máy chủ",
+      "items": [
+        "Lượt đăng nhập Web thay phiên cookie cũ nếu có; Android có thể giữ nhiều phiên. Không cấp JWT hoặc refresh token của Sổ Tiền.",
+        "Web dùng cookie HttpOnly, SameSite=Strict và Secure khi HTTPS. Lỗi lưu token Android làm client thử thu hồi phiên vừa cấp."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hiện có · lỗi và khôi phục",
+      "items": [
+        "400 / 403 / 429 xử lý riêng. Khi khôi phục gặp lỗi mạng, client giữ phiên trong bộ nhớ nếu còn hạn; khi chưa có phiên hợp lệ, hiển thị lỗi và nút thử lại.",
+        "Đăng xuất cần API thành công mới hạ trạng thái. Timer hết hạn hiện chỉ đổi trạng thái, không dọn token Android."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Đề xuất · thu hồi và lỗi mạng",
+      "items": [
+        "Dùng quyền phía server cho dữ liệu tài chính. Dọn thông tin phiên cục bộ khi 401 hoặc hết hạn. Khi logout mất mạng, phân biệt khóa cục bộ với thu hồi máy chủ.",
+        "Chỉ cân nhắc token truy cập ngắn hạn và refresh token xoay vòng khi có nhu cầu tách dịch vụ."
+      ]
+    }
+  ]
+}

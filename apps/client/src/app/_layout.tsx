@@ -7,6 +7,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 import { ThemeProvider, useTheme } from '@/hooks/use-appearance'
 import { useAuth } from '@/hooks/use-auth'
 import { AppText, Button } from '@/ui/primitives'
+import { ToastProvider } from '@/ui/toast'
 
 function SessionLayout() {
   const { colors, resolvedTheme, themeStyle } = useTheme()
@@ -65,7 +66,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeProvider>
-        <SessionLayout />
+        <ToastProvider>
+          <SessionLayout />
+        </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   )

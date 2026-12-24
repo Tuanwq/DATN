@@ -15,6 +15,9 @@ model User {
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
   identities   AuthIdentity[]
   sessions     AuthSession[]
+  profile      UserProfile?
+  accounts     Account[]
+  categories   Category[]
 
   @@map("users")
 }
@@ -54,4 +57,82 @@ model OAuthAttempt {
 
   @@index([expiresAt])
   @@map("oauth_attempts")
+}
+
+enum IncomeMode {
+  MONTHLY
+  DAILY
+}
+
+enum ThemePreference {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
+model UserProfile {
+  userId            String          @id @map("user_id") @db.Uuid
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName       String          @default("") @map("display_name") @db.VarChar(100)
+  phone             String?         @db.VarChar(20)
+  incomeMode        IncomeMode      @default(MONTHLY) @map("income_mode")
+  paydayOfMonth     Int             @default(1) @map("payday_of_month") @db.SmallInt
+  dailyNetTargetVnd BigInt?         @map("daily_net_target_vnd") @db.BigInt
+  defaultAccountId  String?         @map("default_account_id") @db.Uuid
+  defaultAccount    Account?        @relation("UserDefaultAccount", fields: [defaultAccountId], references: [id], onDelete: SetNull)
+  bankBin           String?         @map("bank_bin") @db.VarChar(16)
+  bankAccountNo     String?         @map("bank_account_no") @db.VarChar(32)
+  bankAccountName   String?         @map("bank_account_name") @db.VarChar(120)
+  themePreference   ThemePreference @default(SYSTEM) @map("theme_preference")
+  version           Int             @default(1)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("user_profiles")
+}
+
+enum AccountType {
+  CASH
+  BANK
+  E_WALLET
+  SAVINGS
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+model Account {
+  id                 String        @id @default(uuid()) @db.Uuid
+  userId             String        @map("user_id") @db.Uuid
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String        @db.VarChar(80)
+  type               AccountType
+  reference          String?       @db.VarChar(64)
+  initialBalanceVnd  BigInt        @default(0) @map("initial_balance_vnd") @db.BigInt
+  currentBalanceVnd  BigInt        @default(0) @map("current_balance_vnd") @db.BigInt
+  isArchived         Boolean       @default(false) @map("is_archived")
+  version            Int           @default(1)
+  updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt          DateTime?     @map("deleted_at") @db.Timestamptz
+  defaultForProfiles UserProfile[] @relation("UserDefaultAccount")
+
+  @@index([userId, deletedAt])
+  @@map("accounts")
+}
+
+model Category {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String?      @map("user_id") @db.Uuid
+  user      User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String       @db.VarChar(40)
+  name      String       @db.VarChar(80)
+  type      CategoryType
+  icon      String       @db.VarChar(40)
+  color     String       @db.VarChar(16)
+  isSystem  Boolean      @default(false) @map("is_system")
+  sortOrder Int          @default(0) @map("sort_order")
+
+  @@index([userId, sortOrder])
+  @@map("categories")
 }

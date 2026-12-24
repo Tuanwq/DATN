@@ -12,9 +12,11 @@ import { useAuth } from '@/hooks/use-auth'
 import { AuthError } from '@/services/auth-api'
 import { describeAuthError } from '@/services/auth-messages'
 import { AppText, Button, Input } from '@/ui/primitives'
+import { useToast } from '@/ui/toast'
 
 export default function RegisterScreen() {
   const { colors } = useTheme()
+  const { showToast } = useToast()
   const router = useRouter()
   const { google } = useLocalSearchParams<{ google?: string }>()
   const busy = useAuth((state) => state.busy)
@@ -34,17 +36,22 @@ export default function RegisterScreen() {
     setShowCallbackNotice(false)
     const credentials = passwordRegistrationSchema.safeParse({ email, password, passwordConfirmation })
     if (!credentials.success) {
-      setError(describeAuthError(new AuthError(registrationErrorCode(credentials.error.issues))))
+      const message = describeAuthError(new AuthError(registrationErrorCode(credentials.error.issues)))
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng ký thất bại', message })
       return
     }
 
     setError(undefined)
     try {
       if (await register(credentials.data)) {
+        showToast({ tone: 'success', title: 'Tài khoản đã được tạo' })
         router.dismissTo({ pathname: '/dang-nhap', params: { registered: '1' } })
       }
     } catch (failure) {
-      setError(describeAuthError(failure))
+      const message = describeAuthError(failure)
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng ký thất bại', message })
     }
   }
 
@@ -55,7 +62,9 @@ export default function RegisterScreen() {
     try {
       await loginWithGoogle('register')
     } catch (failure) {
-      setError(describeAuthError(failure))
+      const message = describeAuthError(failure)
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng ký Google thất bại', message })
     }
   }
 

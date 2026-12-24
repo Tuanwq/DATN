@@ -1,24 +1,25 @@
+import type { ThemePreference } from '@so-tien/shared/profile'
 import type { ReactNode } from 'react'
+import { Link } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import {
   Bell, CalendarDays, Check, ChevronDown, ChevronRight, Cloud, Coins, Ellipsis, Globe2,
-  Layers, LogOut, Monitor, Moon, Palette, ShieldCheck, SlidersHorizontal, Sun, Type,
+  Layers, Monitor, Moon, Palette, SlidersHorizontal, Sun, Type,
   type LucideIcon,
 } from 'lucide-react-native'
-import { useTheme } from '@/hooks/use-appearance'
-import { useAuth } from '@/hooks/use-auth'
-import { describeAuthError } from '@/services/auth-messages'
+import { useTheme, type Theme } from '@/hooks/use-appearance'
+import { usePersonalProfile } from '@/hooks/use-personal-profile'
 import palette from '@/theme/palette.json'
 import { AppText, Button, Card, MutedText, PageHeading } from '@/ui/primitives'
+import { useToast } from '@/ui/toast'
 
 const sections = [
-  { id: 'appearance', title: 'Giao diện & hiển thị', description: 'Chế độ, màu sắc, cỡ chữ', icon: Monitor },
-  { id: 'account', title: 'Tài khoản & bảo mật', description: 'Thông tin, mật khẩu, đăng xuất', icon: ShieldCheck },
-  { id: 'data', title: 'Dữ liệu & đồng bộ', description: 'Sao lưu, đồng bộ, khôi phục', icon: Cloud },
-  { id: 'notifications', title: 'Thông báo', description: 'Nhắc nhở, lịch trình, giao dịch', icon: Bell },
-  { id: 'region', title: 'Đơn vị & định dạng', description: 'Tiền tệ, ngày tháng, ngôn ngữ', icon: Layers },
-  { id: 'other', title: 'Khác', description: 'Giới thiệu và chính sách', icon: Ellipsis },
+  { id: 'appearance', title: 'Giao diện & hiển thị', icon: Monitor },
+  { id: 'data', title: 'Dữ liệu & đồng bộ', icon: Cloud },
+  { id: 'notifications', title: 'Thông báo', icon: Bell },
+  { id: 'region', title: 'Đơn vị & định dạng', icon: Layers },
+  { id: 'other', title: 'Khác', icon: Ellipsis },
 ] as const
 
 type SettingsSection = typeof sections[number]['id']
@@ -46,55 +47,50 @@ const previewRows = {
 
 const controlFeedback = 'hover:bg-muted active:opacity-75 focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring'
 
-function PanelTitle({ icon: Icon, title, description }: {
+function PanelTitle({ icon: Icon, title }: {
   icon: LucideIcon
   title: string
-  description?: string
 }) {
   const { colors } = useTheme()
   return (
-    <View className="flex-row items-start gap-3">
+    <View className="flex-row items-center gap-3">
       <View className="h-8 w-8 shrink-0 items-center justify-center">
         <Icon size={22} color={colors.foreground} aria-hidden />
       </View>
-      <View className="min-w-0 flex-1 gap-0.5">
-        <AppText accessibilityRole="header" aria-level={2} className="text-xl font-extrabold tracking-tight">
-          {title}
-        </AppText>
-        {description && <MutedText>{description}</MutedText>}
-      </View>
+      <AppText accessibilityRole="header" aria-level={2} className="min-w-0 flex-1 text-xl font-extrabold tracking-tight">
+        {title}
+      </AppText>
     </View>
   )
 }
 
-function SettingsNavigation({ email, section, onSelect, split }: {
-  email?: string
+function SettingsNavigation({ section, onSelect, split }: {
   section: SettingsSection
   onSelect: (section: SettingsSection) => void
   split: boolean
 }) {
   const { colors } = useTheme()
+  const { email, identity: { avatarInitial }, profile } = usePersonalProfile()
   return (
     <Card className={`gap-3 rounded-2xl p-3 ${split ? 'w-[27%] min-w-[230px] max-w-[340px]' : 'w-full'}`}>
-      {email && (
+      <Link href="/ho-so" asChild>
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole="link"
           accessibilityLabel={`Tài khoản ${email}`}
-          onPress={() => onSelect('account')}
           className={`min-h-[68px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 ${controlFeedback}`}
         >
           <View className="h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-tile" aria-hidden>
-            <AppText tone="selected" className="text-xl font-extrabold">{email.slice(0, 1).toUpperCase()}</AppText>
+            <AppText tone="selected" className="text-xl font-extrabold">{avatarInitial}</AppText>
           </View>
           <View className="min-w-0 flex-1 gap-0.5">
-            <AppText className="font-extrabold">Tài khoản</AppText>
+            <AppText numberOfLines={1} className="font-extrabold">{profile?.displayName || 'Tài khoản'}</AppText>
             <MutedText numberOfLines={1} className="text-sm">{email}</MutedText>
           </View>
           <ChevronRight size={17} color={colors['muted-foreground']} aria-hidden />
         </Pressable>
-      )}
+      </Link>
       <View role="navigation" accessibilityLabel="Các mục cài đặt" className={split ? 'gap-1.5' : 'flex-row flex-wrap justify-between gap-y-1.5'}>
-        {sections.map(({ id, title, description, icon: Icon }) => {
+        {sections.map(({ id, title, icon: Icon }) => {
           const selected = section === id
           return (
             <Pressable
@@ -103,18 +99,17 @@ function SettingsNavigation({ email, section, onSelect, split }: {
               accessibilityLabel={title}
               aria-current={selected ? 'true' : undefined}
               onPress={() => onSelect(id)}
-              className={`min-h-12 flex-row items-center rounded-xl border border-transparent ${controlFeedback} ${selected ? 'bg-nav-selected hover:bg-nav-selected' : ''} ${split ? 'min-h-[62px] gap-3 px-2.5 py-2' : 'w-[49%] gap-2 px-1.5 py-1.5'}`}
+              className={`min-h-12 flex-row items-center rounded-xl border border-transparent ${controlFeedback} ${selected ? 'bg-nav-selected hover:bg-nav-selected' : ''} ${split ? 'gap-3 px-2.5 py-2' : 'w-[49%] gap-2 px-2 py-1.5'}`}
             >
               <View
-                className={`shrink-0 items-center justify-center rounded-xl ${split ? 'h-10 w-10' : 'h-8 w-8'} ${selected ? 'bg-nav-selected' : 'bg-muted'}`}
+                className={`shrink-0 items-center justify-center rounded-xl ${split ? 'h-9 w-9' : 'h-8 w-8'} ${selected ? 'bg-nav-selected' : 'bg-muted'}`}
                 aria-hidden
               >
-                <Icon size={split ? 21 : 17} color={selected ? colors['nav-ink'] : colors.foreground} />
+                <Icon size={split ? 19 : 17} color={selected ? colors['nav-ink'] : colors.foreground} />
               </View>
-              <View className="min-w-0 flex-1 gap-0.5">
-                <AppText tone={selected ? 'selected' : 'default'} className="text-sm font-bold">{title}</AppText>
-                {split && <MutedText className="text-xs">{description}</MutedText>}
-              </View>
+              <AppText numberOfLines={1} tone={selected ? 'selected' : 'default'} className="min-w-0 flex-1 text-sm font-bold">
+                {title}
+              </AppText>
             </Pressable>
           )
         })}
@@ -159,45 +154,72 @@ function PreviewWindow({ dark, showRail = true }: { dark: boolean; showRail?: bo
 
 function ThemeCards({ compact }: { compact: boolean }) {
   const { theme, setTheme, colors } = useTheme()
+  const { status, save } = usePersonalProfile()
+  const { showToast } = useToast()
+  const [syncError, setSyncError] = useState<string>()
+
+  async function handleSelectTheme(value: Theme, label: string) {
+    setSyncError(undefined)
+    setTheme(value)
+    if (status !== 'ready') {
+      showToast({ tone: 'success', title: `Đã chuyển giao diện: ${label}` })
+      return
+    }
+    try {
+      await save({ themePreference: value.toUpperCase() as ThemePreference })
+      showToast({ tone: 'success', title: `Đã chuyển giao diện: ${label}` })
+    } catch {
+      setSyncError('Chưa đồng bộ được chế độ giao diện lên máy chủ.')
+      showToast({
+        tone: 'warning',
+        title: 'Đã đổi giao diện trên máy',
+        message: 'Chưa đồng bộ được lên máy chủ.',
+      })
+    }
+  }
+
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Chế độ giao diện" className="flex-row gap-2 sm:gap-3">
-      {themeOptions.map(({ value, label, icon: Icon }) => {
-        const selected = theme === value
-        return (
-          <Pressable
-            key={value}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            aria-checked={selected}
-            onPress={() => setTheme(value)}
-            className={`min-w-0 flex-1 items-center gap-2.5 rounded-xl border p-2 sm:p-3 ${controlFeedback} ${selected ? 'border-ring bg-nav-selected hover:bg-nav-selected' : 'border-border bg-background'}`}
-          >
-            <View className="h-11 w-full max-w-[188px] flex-row overflow-hidden rounded-md border border-border sm:h-[62px]" aria-hidden>
-              <PreviewWindow dark={value === 'dark'} />
-              {value === 'system' && <PreviewWindow dark showRail={false} />}
-            </View>
-            {selected && (
-              <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-primary sm:right-2 sm:top-2" aria-hidden>
-                <Check size={13} color={colors['primary-foreground']} strokeWidth={3} />
+    <View className="gap-2">
+      <View accessibilityRole="radiogroup" accessibilityLabel="Chế độ giao diện" className="flex-row gap-2 sm:gap-3">
+        {themeOptions.map(({ value, label, icon: Icon }) => {
+          const selected = theme === value
+          return (
+            <Pressable
+              key={value}
+              testID={`settings-theme-${value}`}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              aria-checked={selected}
+              onPress={() => void handleSelectTheme(value, label)}
+              className={`min-w-0 flex-1 items-center gap-2.5 rounded-xl border p-2 sm:p-3 ${controlFeedback} ${selected ? 'border-ring bg-nav-selected hover:bg-nav-selected' : 'border-border bg-background'}`}
+            >
+              <View className="h-11 w-full max-w-[188px] flex-row overflow-hidden rounded-md border border-border sm:h-[62px]" aria-hidden>
+                <PreviewWindow dark={value === 'dark'} />
+                {value === 'system' && <PreviewWindow dark showRail={false} />}
               </View>
-            )}
-            <View className={`items-center justify-center ${compact ? 'gap-1' : 'flex-row gap-1.5'}`}>
-              <Icon size={compact ? 15 : 18} color={selected ? colors['nav-ink'] : colors.foreground} aria-hidden />
-              <AppText tone={selected ? 'selected' : 'default'} className="text-center text-xs font-bold sm:text-sm">
-                {label}
-              </AppText>
-            </View>
-          </Pressable>
-        )
-      })}
+              {selected && (
+                <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-primary sm:right-2 sm:top-2" aria-hidden>
+                  <Check size={13} color={colors['primary-foreground']} strokeWidth={3} />
+                </View>
+              )}
+              <View className={`items-center justify-center ${compact ? 'gap-1' : 'flex-row gap-1.5'}`}>
+                <Icon size={compact ? 15 : 18} color={selected ? colors['nav-ink'] : colors.foreground} aria-hidden />
+                <AppText tone={selected ? 'selected' : 'default'} className="text-center text-xs font-bold sm:text-sm">
+                  {label}
+                </AppText>
+              </View>
+            </Pressable>
+          )
+        })}
+      </View>
+      {syncError && <AppText accessibilityRole="alert" tone="warning" className="text-sm">{syncError}</AppText>}
     </View>
   )
 }
 
-function SettingRow({ icon: Icon, title, description, tail, separated = false, compact = false }: {
+function SettingRow({ icon: Icon, title, tail, separated = false, compact = false }: {
   icon: LucideIcon
   title: string
-  description?: string
   tail: ReactNode
   separated?: boolean
   compact?: boolean
@@ -209,10 +231,7 @@ function SettingRow({ icon: Icon, title, description, tail, separated = false, c
         <View className="h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted" aria-hidden>
           <Icon size={18} color={colors.foreground} />
         </View>
-        <View className="min-w-0 flex-1 gap-0.5">
-          <AppText className="font-semibold">{title}</AppText>
-          {description && <MutedText className="text-xs sm:text-sm">{description}</MutedText>}
-        </View>
+        <AppText className="min-w-0 flex-1 font-semibold">{title}</AppText>
       </View>
       {tail}
     </View>
@@ -226,7 +245,6 @@ function DisplayOptions({ compact }: { compact: boolean }) {
       <View className="rounded-xl border border-border">
         <SettingRow
           title="Màu chủ đạo"
-          description="Màu nhấn cho ứng dụng"
           icon={Palette}
           compact={compact}
           tail={(
@@ -246,7 +264,6 @@ function DisplayOptions({ compact }: { compact: boolean }) {
         />
         <SettingRow
           title="Kích thước chữ"
-          description="Cỡ chữ trong ứng dụng"
           icon={Type}
           compact={compact}
           separated
@@ -302,63 +319,26 @@ function RegionPanel({ compact }: { compact: boolean }) {
 }
 
 export default function SettingsPage() {
-  const current = useAuth((state) => state.current)
-  const busy = useAuth((state) => state.busy)
-  const logout = useAuth((state) => state.logout)
   const { width } = useWindowDimensions()
   const [section, setSection] = useState<SettingsSection>('appearance')
-  const [error, setError] = useState<string>()
   const selected = sections.find(({ id }) => id === section)!
-  const email = current.status === 'signed-in' ? current.session.user.email : undefined
   const split = width >= 900
   const compact = width < 600
 
-  async function handleLogout() {
-    setError(undefined)
-    try {
-      await logout()
-    } catch (failure) {
-      setError(describeAuthError(failure))
-    }
-  }
-
   return (
     <>
-      <PageHeading title="Cài đặt" description="Tùy chỉnh ứng dụng theo cách bạn muốn." />
+      <PageHeading title="Cài đặt" />
       <View className={`gap-3 sm:gap-4 ${split ? 'flex-row items-stretch' : ''}`}>
-        <SettingsNavigation email={email} section={section} onSelect={setSection} split={split} />
+        <SettingsNavigation section={section} onSelect={setSection} split={split} />
         <View className={`min-w-0 gap-3 sm:gap-4 ${split ? 'flex-1' : ''}`}>
           {section === 'appearance' && (
             <Card className="gap-4 rounded-2xl p-3.5 sm:gap-5 sm:p-5">
-              <PanelTitle icon={Monitor} title="Giao diện" description="Chọn cách hiển thị phù hợp với bạn." />
+              <PanelTitle icon={Monitor} title="Giao diện" />
               <ThemeCards compact={compact} />
               <DisplayOptions compact={compact} />
             </Card>
           )}
           {(section === 'appearance' || section === 'region') && <RegionPanel compact={compact} />}
-          {section === 'account' && (
-            <Card className="gap-3 rounded-2xl p-3.5 sm:p-5">
-              <PanelTitle icon={ShieldCheck} title="Tài khoản & bảo mật" />
-              {email && (
-                <View className="gap-1 border-b border-border pb-3">
-                  <MutedText className="text-sm">Email</MutedText>
-                  <AppText selectable className="font-semibold">{email}</AppText>
-                </View>
-              )}
-              <Button label="Đổi mật khẩu" icon={ShieldCheck} disabled accessibilityState={{ disabled: true }} className="self-start bg-background" />
-              {error && <AppText accessibilityRole="alert" tone="warning">{error}</AppText>}
-              {email && (
-                <Button
-                  label={busy === 'logout' ? 'Đang đăng xuất…' : 'Đăng xuất'}
-                  icon={LogOut}
-                  className={`self-start ${controlFeedback}`}
-                  disabled={!!busy}
-                  accessibilityState={{ busy: busy === 'logout', disabled: !!busy }}
-                  onPress={() => void handleLogout()}
-                />
-              )}
-            </Card>
-          )}
           {(section === 'data' || section === 'notifications' || section === 'other') && (
             <Card className="gap-3 rounded-2xl p-3.5 sm:p-5">
               <PanelTitle icon={selected.icon} title={selected.title} />

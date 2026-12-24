@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ae91101d-6184-47da-97f9-ae7fa86cc000",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "E:\\DATN\\DATN\\docs\\authentication\\04-google.archify.json",
+  "output": "E:\\DATN\\DATN\\docs\\authentication\\04-google.html",
+  "specification": {
+    "sha256": "10cfc59cbc9bd8556c35353c454d7e8e732ca450bd3666f5ad26618414bf6bcc",
+    "bytes": 13685
+  },
+  "artifact": {
+    "sha256": "b2e834c4105d363f32e41d654c53ba8a43190607d4635dcac85ee640300bdece",
+    "bytes": 856722
+  }
+}

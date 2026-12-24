@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "80c8ac83-c2b1-47b3-b87f-07839789087c",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "E:\\DATN\\DATN\\docs\\authentication\\02-dang-ky.archify.json",
+  "output": "E:\\DATN\\DATN\\docs\\authentication\\02-dang-ky.html",
+  "specification": {
+    "sha256": "a9744fcd88b8c28aec36fc07fc1e4c1e0f6ffa48d64d149ef428fd538451ca3b",
+    "bytes": 10968
+  },
+  "artifact": {
+    "sha256": "100fc4592486a6f2d82c4ce7cc270a76cd637efa9927e03016a4d35abda4f17e",
+    "bytes": 848093
+  }
+}

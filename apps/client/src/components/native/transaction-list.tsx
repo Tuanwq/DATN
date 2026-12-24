@@ -23,11 +23,12 @@ export function TransactionAmount({ transaction }: { transaction: Transaction })
   )
 }
 
-export function TransactionList({ transactions, accounts, table = false, compact = false, selectedId, onSelect }: {
+export function TransactionList({ transactions, accounts, table = false, compact = false, showAccount = false, selectedId, onSelect }: {
   transactions: Transaction[]
   accounts: Account[]
   table?: boolean
   compact?: boolean
+  showAccount?: boolean
   selectedId?: string
   onSelect?: (transaction: Transaction) => void
 }) {
@@ -46,25 +47,28 @@ export function TransactionList({ transactions, accounts, table = false, compact
   return (
     <View role={table ? 'table' : undefined} aria-label={table ? 'Danh sách giao dịch' : undefined}>
       {table && (
-        <View role="row" className="flex-row items-center gap-3 border-y border-border bg-muted px-4 py-3">
-          <MutedText role="columnheader" className={columns.title}>Giao dịch</MutedText>
-          <MutedText role="columnheader" className={columns.category}>Danh mục</MutedText>
-          {!compact && <MutedText role="columnheader" className={columns.account}>Tài khoản</MutedText>}
-          <MutedText role="columnheader" className={columns.date}>Ngày</MutedText>
-          <MutedText role="columnheader" className={columns.amount}>Số tiền</MutedText>
+        <View role="row" className="flex-row items-center gap-3 border-y border-divider bg-card-elevated px-4 py-3">
+          <MutedText role="columnheader" className={`text-xs font-semibold ${columns.title}`}>Giao dịch</MutedText>
+          <MutedText role="columnheader" className={`text-xs font-semibold ${columns.category}`}>Danh mục</MutedText>
+          {!compact && <MutedText role="columnheader" className={`text-xs font-semibold ${columns.account}`}>Tài khoản</MutedText>}
+          <MutedText role="columnheader" className={`text-xs font-semibold ${columns.date}`}>Ngày</MutedText>
+          <MutedText role="columnheader" className={`text-xs font-semibold ${columns.amount}`}>Số tiền</MutedText>
         </View>
       )}
-      {transactions.map((item) => {
+      {transactions.map((item, index) => {
         const { id, title, date, categoryId, accountId } = item
         const category = categories[categoryId].label
+        const accountName = accountNames.get(accountId)
+        const subtitle = showAccount && accountName ? `${accountName} · ${formatDate(date)}` : `${category} · ${formatDate(date)}`
         const selected = selectedId === id
-        const className = `min-h-16 flex-row items-center gap-3 border-t border-border px-4 py-3 ${selected ? 'bg-nav-selected' : ''}`
+        const borderClass = table && index === 0 ? '' : 'border-t border-divider'
+        const className = `min-h-[56px] flex-row items-center gap-3 ${borderClass} px-4 py-3 ${selected ? 'bg-nav-selected' : ''}`
         const name = (
           <View className={`flex-row items-center gap-2.5 ${table ? columns.title : 'min-w-0 flex-1'}`} role={table ? 'cell' : undefined}>
             <CategoryIcon id={categoryId} />
             <View className="min-w-0 flex-1 gap-0.5">
               <AppText className="font-semibold">{title}</AppText>
-              {!table && <MutedText className="text-xs">{category} · {formatDate(date)}</MutedText>}
+              {!table && <MutedText className="text-xs tabular-nums">{subtitle}</MutedText>}
             </View>
           </View>
         )
@@ -73,9 +77,13 @@ export function TransactionList({ transactions, accounts, table = false, compact
           return (
             <View key={id} role="row" className={className}>
               {name}
-              <MutedText role="cell" className={columns.category}>{category}</MutedText>
-              {!compact && <MutedText role="cell" className={columns.account}>{accountNames.get(accountId) ?? '—'}</MutedText>}
-              <MutedText role="cell" className={columns.date}>{formatDate(date)}</MutedText>
+              <View role="cell" className={`${columns.category} items-start`}>
+                <View className="rounded-full bg-muted px-2.5 py-1">
+                  <MutedText className="text-xs font-medium">{category}</MutedText>
+                </View>
+              </View>
+              {!compact && <MutedText role="cell" className={columns.account}>{accountName ?? '—'}</MutedText>}
+              <MutedText role="cell" className={`tabular-nums ${columns.date}`}>{formatDate(date)}</MutedText>
               <View role="cell" className="w-28"><TransactionAmount transaction={item} /></View>
             </View>
           )

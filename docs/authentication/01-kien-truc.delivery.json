@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2612c33e-d58f-4d13-ad84-9a1142be0aa9",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "E:\\DATN\\DATN\\docs\\authentication\\01-kien-truc.archify.json",
+  "output": "E:\\DATN\\DATN\\docs\\authentication\\01-kien-truc.html",
+  "specification": {
+    "sha256": "02d97fa244aeebdad23b66fbe03c7313e16ef01993278d8c02fbdd4e6a22741e",
+    "bytes": 13701
+  },
+  "artifact": {
+    "sha256": "f6108d273723001d29ef8ec628efe11f58b51215aeac0b909fdabb37585947a9",
+    "bytes": 854747
+  }
+}

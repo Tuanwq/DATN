@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc xác thực Sổ Tiền",
+    "locale": "vi",
+    "translations": {
+      "page.title": "{title}",
+      "legend.title": "Chú giải",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.export.button": "Xuất",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Máy chủ",
+      "viewer.kind.security": "Xác thực",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.external": "Bên ngoài",
+      "diagram.description.architecture": "Sơ đồ kiến trúc xác thực Sổ Tiền.",
+      "diagram.description.sequence": "Sơ đồ trình tự xác thực Sổ Tiền.",
+      "diagram.description.erd": "Sơ đồ quan hệ dữ liệu xác thực Sổ Tiền.",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Máy chủ",
+      "legend.architecture.security": "Xác thực",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.external": "Bên ngoài",
+      "legend.erd.pk": "Khóa chính",
+      "legend.erd.fk": "Khóa ngoại",
+      "legend.erd.uk": "Duy nhất",
+      "legend.erd.one": "Một",
+      "legend.erd.many": "Nhiều",
+      "legend.erd.optional": "Tùy chọn",
+      "legend.sequence.emphasis": "Yêu cầu chính",
+      "legend.sequence.return": "Phản hồi",
+      "legend.sequence.security": "Bước xác thực",
+      "legend.sequence.default": "Tương tác",
+      "legend.sequence.dashed": "Đề xuất"
+    },
+    "output": "docs/authentication/01-kien-truc.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    },
+    "views": [
+      {
+        "id": "current",
+        "label": "Hiện có",
+        "focus": [
+          "client",
+          "zustand",
+          "storage",
+          "router",
+          "auth",
+          "google",
+          "postgres"
+        ]
+      },
+      {
+        "id": "proposed",
+        "label": "Đề xuất",
+        "focus": [
+          "guard",
+          "proof",
+          "mail"
+        ],
+        "note": "Thiết kế bổ sung trước khi bảo vệ dữ liệu tài chính thật."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Client Sổ Tiền",
+      "sublabel": "Expo · Web và Android",
+      "pos": [
+        40,
+        166
+      ],
+      "size": [
+        220,
+        65
+      ],
+      "sources": [
+        {
+          "path": "apps/client/src/screens/register.tsx",
+          "line": 16,
+          "end_line": 59,
+          "label": "Kiểm tra form đăng ký"
+        },
+        {
+          "path": "apps/client/src/screens/login.tsx",
+          "line": 13,
+          "end_line": 56,
+          "label": "Kiểm tra form đăng nhập"
+        },
+        {
+          "path": "apps/client/src/services/auth-api.ts",
+          "line": 39,
+          "end_line": 113,
+          "label": "REST và cookie hoặc Bearer"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "security",
+      "label": "Thông tin phiên cục bộ",
+      "sublabel": "Web: cookie · Android: SecureStore",
+      "pos": [
+        32,
+        40
+      ],
+      "size": [
+        236,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/client/src/services/session-storage.web.ts",
+          "line": 1,
+          "end_line": 9,
+          "label": "Cookie HttpOnly trên Web"
+        },
+        {
+          "path": "apps/client/src/services/session-storage.ts",
+          "line": 1,
+          "end_line": 15,
+          "label": "Token trong SecureStore"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 37,
+          "end_line": 62,
+          "label": "Cấu hình đọc token và cookie"
+        }
+      ]
+    },
+    {
+      "id": "zustand",
+      "type": "frontend",
+      "label": "Trạng thái xác thực",
+      "sublabel": "Zustand · Expo Router",
+      "pos": [
+        40,
+        306
+      ],
+      "size": [
+        220,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/client/src/hooks/use-auth.ts",
+          "line": 39,
+          "end_line": 105,
+          "label": "Lưu và khôi phục trạng thái"
+        },
+        {
+          "path": "apps/client/src/app/_layout.tsx",
+          "line": 17,
+          "end_line": 58,
+          "label": "Xác minh phiên và bảo vệ route"
+        }
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "REST API xác thực",
+      "sublabel": "Express · /api/auth",
+      "pos": [
+        417,
+        166
+      ],
+      "size": [
+        215,
+        65
+      ],
+      "sources": [
+        {
+          "path": "apps/api/src/app.ts",
+          "line": 8,
+          "end_line": 16,
+          "label": "CORS và bộ phân tích JSON"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 19,
+          "end_line": 62,
+          "label": "Rate limit, Origin và cookie"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 85,
+          "end_line": 208,
+          "label": "Các endpoint xác thực"
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Dịch vụ xác thực",
+      "sublabel": "Mật khẩu · Google · phiên",
+      "pos": [
+        786,
+        166
+      ],
+      "size": [
+        230,
+        65
+      ],
+      "sources": [
+        {
+          "path": "apps/api/src/auth/password.ts",
+          "line": 7,
+          "end_line": 39,
+          "label": "Argon2id và xác minh mật khẩu"
+        },
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 50,
+          "end_line": 119,
+          "label": "Attempt và định danh Google"
+        },
+        {
+          "path": "apps/api/src/auth/sessions.ts",
+          "line": 5,
+          "end_line": 37,
+          "label": "Quản lý phiên máy chủ"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google Identity",
+      "sublabel": "OAuth 2.0 · OpenID Connect",
+      "pos": [
+        786,
+        40
+      ],
+      "size": [
+        230,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 11,
+          "end_line": 45,
+          "label": "PKCE và kiểm tra ID token"
+        },
+        {
+          "path": "apps/client/src/services/google-login.ts",
+          "line": 5,
+          "end_line": 29,
+          "label": "SDK và ID token trên Android"
+        },
+        {
+          "path": "apps/client/src/services/google-login.web.ts",
+          "line": 4,
+          "end_line": 11,
+          "label": "Chuyển hướng Google trên Web"
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Bốn bảng xác thực qua Prisma",
+      "pos": [
+        786,
+        306
+      ],
+      "size": [
+        230,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 7,
+          "end_line": 57,
+          "label": "Bảng và quan hệ hiện tại"
+        },
+        {
+          "path": "apps/api/src/db.ts",
+          "line": 1,
+          "end_line": 8,
+          "label": "Adapter Prisma PostgreSQL"
+        },
+        {
+          "path": "apps/api/src/index.ts",
+          "line": 14,
+          "end_line": 27,
+          "label": "Dọn phiên và lượt OAuth hết hạn"
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "backend",
+      "label": "Kiểm soát truy cập",
+      "sublabel": "Phiên và quyền trên API nghiệp vụ",
+      "pos": [
+        40,
+        490
+      ],
+      "size": [
+        220,
+        65
+      ],
+      "sources": [
+        {
+          "path": "apps/api/src/app.ts",
+          "line": 8,
+          "end_line": 16,
+          "label": "Hiện chỉ gắn router xác thực"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 184,
+          "end_line": 192,
+          "label": "Điểm tái sử dụng tra cứu phiên"
+        },
+        {
+          "path": "docs/dang-nhap.md",
+          "line": 44,
+          "end_line": 46,
+          "label": "Phạm vi dữ liệu hiện tại"
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "type": "security",
+      "label": "Xác minh email",
+      "sublabel": "Đăng ký hai bước · mã dùng một lần",
+      "pos": [
+        417,
+        490
+      ],
+      "size": [
+        215,
+        65
+      ],
+      "sources": [
+        {
+          "path": "docs/dang-ky.md",
+          "line": 5,
+          "end_line": 10,
+          "label": "Tài liệu xác nhận khoảng trống"
+        },
+        {
+          "path": "apps/api/src/auth/password.ts",
+          "line": 16,
+          "end_line": 24,
+          "label": "Tạo users trực tiếp hiện nay"
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "label": "Gửi thư xác minh",
+      "sublabel": "Nhà cung cấp sẽ chọn khi triển khai",
+      "pos": [
+        786,
+        490
+      ],
+      "size": [
+        230,
+        65
+      ],
+      "sources": [
+        {
+          "path": "docs/dang-ky.md",
+          "line": 5,
+          "end_line": 10,
+          "label": "Căn cứ đề xuất xác minh email"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Hiện có trong mã",
+      "wraps": [
+        "client",
+        "storage",
+        "zustand",
+        "router",
+        "auth",
+        "google",
+        "postgres"
+      ],
+      "pad": 18
+    },
+    {
+      "kind": "region",
+      "label": "Đề xuất trước khi mở API tài chính",
+      "wraps": [
+        "guard",
+        "proof",
+        "mail"
+      ],
+      "pad": 18
+    }
+  ],
+  "connections": [
+    {
+      "id": "request",
+      "from": "client",
+      "to": "router",
+      "label": "REST /api/auth",
+      "variant": "emphasis"
+    },
+    {
+      "id": "dispatch",
+      "from": "router",
+      "to": "auth",
+      "label": "Gọi dịch vụ",
+      "variant": "emphasis"
+    },
+    {
+      "id": "persist",
+      "from": "auth",
+      "to": "postgres",
+      "label": "Đọc/ghi qua Prisma",
+      "variant": "emphasis"
+    },
+    {
+      "id": "provider",
+      "from": "auth",
+      "to": "google",
+      "label": "Đổi mã OAuth Web",
+      "variant": "security"
+    },
+    {
+      "id": "state",
+      "from": "client",
+      "to": "zustand",
+      "label": "Cập nhật trạng thái",
+      "variant": "default"
+    },
+    {
+      "id": "credential",
+      "from": "client",
+      "to": "storage",
+      "label": "Đọc/lưu phiên",
+      "variant": "security"
+    },
+    {
+      "id": "email-out",
+      "from": "proof",
+      "to": "mail",
+      "label": "Gửi thư chứa liên kết",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hiện có · ranh giới xác thực",
+      "items": [
+        "Expo Router dùng trạng thái Zustand để mở màn hình nội bộ. Máy chủ xác nhận phiên từ PostgreSQL theo hạn và trạng thái thu hồi.",
+        "Client và Express dùng @so-tien/shared (Zod). Express xử lý JSON, kiểm tra Origin theo nền tảng và giới hạn các endpoint nhạy cảm theo IP trong từng tiến trình.",
+        "Web giữ cookie HttpOnly, Android giữ bearer token trong SecureStore. Google ID token chỉ dùng làm bằng chứng đăng nhập tại API."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hiện có · điều kiện từ chối",
+      "items": [
+        "Dữ liệu sai trả 400, Origin không hợp lệ trả 403, giới hạn tần suất trả 429. Sai thông tin đăng nhập hoặc phiên không còn hiệu lực trả 401.",
+        "Mã 409 khi email trùng tiết lộ sự tồn tại của tài khoản. Lỗi mạng lúc khôi phục từ trạng thái ban đầu cho phép thử lại."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Đề xuất · cùng monorepo",
+      "items": [
+        "Giữ phiên opaque trong PostgreSQL. Dùng lại bộ phân giải phiên trên API tài chính và lọc quyền theo userId từ phiên.",
+        "Thêm xác minh email, đăng xuất mọi thiết bị, giới hạn phân tán và liên kết Google có xác thực lại. Đường nét đứt là luồng gửi thư dự kiến."
+      ]
+    }
+  ]
+}

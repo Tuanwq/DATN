@@ -9,10 +9,28 @@
       "react-native": "./src/auth.ts",
       "browser": "./src/auth.ts",
       "default": "./dist/auth.js"
+    },
+    "./profile": {
+      "types": "./src/profile.ts",
+      "react-native": "./src/profile.ts",
+      "browser": "./src/profile.ts",
+      "default": "./dist/profile.js"
+    },
+    "./accounts": {
+      "types": "./src/accounts.ts",
+      "react-native": "./src/accounts.ts",
+      "browser": "./src/accounts.ts",
+      "default": "./dist/accounts.js"
+    },
+    "./categories": {
+      "types": "./src/categories.ts",
+      "react-native": "./src/categories.ts",
+      "browser": "./src/categories.ts",
+      "default": "./dist/categories.js"
     }
   },
   "scripts": {
-    "build": "tsc --strict --skipLibCheck --module NodeNext --target ES2022 --outDir dist src/auth.ts"
+    "build": "tsc --strict --skipLibCheck --module NodeNext --target ES2022 --outDir dist src/auth.ts src/profile.ts src/accounts.ts src/categories.ts"
   },
   "dependencies": {
     "zod": "^4.0.0"

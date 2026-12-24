@@ -1,9 +1,12 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler } from 'express'
+import { createAccountsRouter } from './accounts/routes.js'
 import { createGoogleProvider } from './auth/google.js'
 import { createAuthRouter } from './auth/routes.js'
+import { createCategoriesRouter } from './categories/routes.js'
 import type { ApiConfig } from './config.js'
 import type { Database } from './db.js'
+import { createProfileRouter } from './profile/routes.js'
 
 export function createApp(config: ApiConfig, db: Database, google = createGoogleProvider(config)) {
   const app = express()
@@ -13,6 +16,21 @@ export function createApp(config: ApiConfig, db: Database, google = createGoogle
     cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST'] }),
     express.json({ limit: '16kb' }),
     createAuthRouter(config, db, google),
+  )
+  app.use('/api/profile',
+    cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'PATCH'] }),
+    express.json({ limit: '16kb' }),
+    createProfileRouter(config, db),
+  )
+  app.use('/api/accounts',
+    cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
+    express.json({ limit: '16kb' }),
+    createAccountsRouter(config, db),
+  )
+  app.use('/api/categories',
+    cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
+    express.json({ limit: '16kb' }),
+    createCategoriesRouter(config, db),
   )
 
   const handleError: ErrorRequestHandler = (error, _req, res, next) => {

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7e31c408-673d-48bd-986b-07e35d0174d5",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "E:\\DATN\\DATN\\docs\\authentication\\05-erd.archify.json",
+  "output": "E:\\DATN\\DATN\\docs\\authentication\\05-erd.html",
+  "specification": {
+    "sha256": "0f74d8721c82c5beb500b92be7a4268f81eaee99bedfd652c630ee3217ee012e",
+    "bytes": 14262
+  },
+  "artifact": {
+    "sha256": "ff717b73c630b12e8eeaa075fd9a7e33d76b472130713de7c449b53f875c78d2",
+    "bytes": 868278
+  }
+}

@@ -9,9 +9,11 @@ import { useAuth } from '@/hooks/use-auth'
 import { AuthError } from '@/services/auth-api'
 import { describeAuthError } from '@/services/auth-messages'
 import { AppText, Button, Input } from '@/ui/primitives'
+import { useToast } from '@/ui/toast'
 
 export default function LoginScreen() {
   const { colors } = useTheme()
+  const { showToast } = useToast()
   const { google, registered } = useLocalSearchParams<{ google?: string; registered?: string }>()
   const busy = useAuth((state) => state.busy)
   const current = useAuth((state) => state.current)
@@ -31,14 +33,18 @@ export default function LoginScreen() {
     setShowInitialNotice(false)
     const credentials = passwordLoginSchema.safeParse({ email, password })
     if (!credentials.success) {
-      setError(describeAuthError(new AuthError('INVALID_REQUEST')))
+      const message = describeAuthError(new AuthError('INVALID_REQUEST'))
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng nhập thất bại', message })
       return
     }
     setError(undefined)
     try {
       await login(credentials.data)
     } catch (failure) {
-      setError(describeAuthError(failure))
+      const message = describeAuthError(failure)
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng nhập thất bại', message })
     } finally {
       setPassword('')
     }
@@ -51,7 +57,9 @@ export default function LoginScreen() {
     try {
       await loginWithGoogle()
     } catch (failure) {
-      setError(describeAuthError(failure))
+      const message = describeAuthError(failure)
+      setError(message)
+      showToast({ tone: 'danger', title: 'Đăng nhập Google thất bại', message })
     }
   }
 

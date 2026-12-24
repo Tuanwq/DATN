@@ -23,7 +23,7 @@ export function Select<Value extends string>({ label, value, options, onChange, 
         accessibilityLabel={`${label}: ${selected}`}
         aria-expanded={open}
         onPress={() => setOpen(true)}
-        className="min-h-11 flex-row items-center gap-2 rounded-lg border border-border bg-card px-3 hover:bg-muted active:opacity-75 focus:border-ring"
+        className="min-h-11 flex-row items-center gap-2 rounded-full border border-border bg-card px-4 hover:bg-muted active:opacity-75 focus:border-ring"
       >
         {Icon && <Icon size={16} color={colors['muted-foreground']} aria-hidden />}
         <AppText className="shrink font-semibold">{selected}</AppText>
@@ -42,7 +42,7 @@ export function Select<Value extends string>({ label, value, options, onChange, 
                   onChange(option.value)
                   setOpen(false)
                 }}
-                className={`min-h-11 flex-row items-center justify-between gap-2 rounded-lg px-3 hover:bg-muted active:opacity-75 ${isSelected ? 'bg-nav-selected' : ''}`}
+                className={`min-h-11 flex-row items-center justify-between gap-2 rounded-xl px-3 hover:bg-muted active:opacity-75 ${isSelected ? 'bg-nav-selected' : ''}`}
               >
                 <AppText tone={isSelected ? 'selected' : 'default'} className={isSelected ? 'font-semibold' : ''}>{option.label}</AppText>
                 {isSelected && <Check size={17} color={colors['nav-ink']} aria-hidden />}

@@ -7,7 +7,7 @@
     "start": "expo start",
     "dev": "expo start --web",
     "web": "expo start --web",
-    "android": "expo start --android",
+    "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "build": "pnpm run typecheck && expo export --platform web",
     "build:android": "expo export --platform android --output-dir dist-android"

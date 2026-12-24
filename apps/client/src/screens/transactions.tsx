@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react-native'
-import { ScrollView, View, useWindowDimensions } from 'react-native'
+import { Platform, View, useWindowDimensions } from 'react-native'
 import { categories, CategoryIcon } from '@/components/native/category'
 import { FinanceState, PeriodSelect } from '@/components/native/finance-state'
 import { TransactionAmount, TransactionList } from '@/components/native/transaction-list'
@@ -10,17 +11,17 @@ import { formatDate } from '@/lib/format'
 import { transactionsForMonth } from '@/services/finance'
 import type { FinanceSnapshot, Transaction } from '@/types/finance'
 import { Dialog } from '@/ui/dialog'
-import { AppText, Card, Input, MutedText, PageHeading, PanelHeading } from '@/ui/primitives'
-import { Select } from '@/ui/select'
+import { AppScrollView, AppText, Card, Input, MutedText, PageHeading, PanelHeading, StatusBadge } from '@/ui/primitives'
+import { SegmentedControl, type SegmentedOption } from '@/ui/segmented-control'
 
 type TransactionFilter = 'all' | Transaction['type']
 
-const typeLabels = { all: 'Tất cả loại', income: 'Thu nhập', expense: 'Chi tiêu' }
-const typeOptions = [
-  { value: 'all', label: typeLabels.all },
-  { value: 'income', label: typeLabels.income },
-  { value: 'expense', label: typeLabels.expense },
-] as const
+const typeLabels: Record<Transaction['type'], string> = { income: 'Thu nhập', expense: 'Chi tiêu' }
+const typeOptions: readonly SegmentedOption<TransactionFilter>[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'expense', label: 'Chi tiêu', tone: 'danger' },
+  { value: 'income', label: 'Thu nhập', tone: 'primary' },
+]
 
 function TransactionDetails({ transaction, account }: { transaction: Transaction; account?: string }) {
   const fields = [
@@ -49,7 +50,10 @@ function TransactionDetails({ transaction, account }: { transaction: Transaction
 
 function Transactions({ snapshot }: { snapshot: FinanceSnapshot }) {
   const [month, setMonth] = useReportMonth(snapshot)
-  const [query, setQuery] = useState('')
+  const { q } = useLocalSearchParams<{ q?: string }>()
+  const router = useRouter()
+  const [localQuery, setLocalQuery] = useState('')
+  const query = Platform.OS === 'web' ? (typeof q === 'string' ? q : '') : localQuery
   const [type, setType] = useState<TransactionFilter>('all')
   const [selectedId, setSelectedId] = useState<string>()
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -63,6 +67,11 @@ function Transactions({ snapshot }: { snapshot: FinanceSnapshot }) {
   ))
   const selected = rows.find((item) => item.id === selectedId) ?? (split ? rows[0] : undefined)
   const account = snapshot.accounts.find(({ id }) => id === selected?.accountId)
+
+  useEffect(() => {
+    setSelectedId(undefined)
+    setDetailsOpen(false)
+  }, [query])
 
   function handleSelect(item: Transaction) {
     setSelectedId(item.id)
@@ -81,7 +90,7 @@ function Transactions({ snapshot }: { snapshot: FinanceSnapshot }) {
 
   return (
     <>
-      <PageHeading title="Giao dịch" description="Tra cứu các khoản thu chi theo tháng.">
+      <PageHeading title="Giao dịch" badge={<StatusBadge label={`${rows.length} giao dịch`} />}>
         <PeriodSelect value={month} months={snapshot.months} onChange={(value) => {
           setSelectedId(undefined)
           setMonth(value)
@@ -89,37 +98,43 @@ function Transactions({ snapshot }: { snapshot: FinanceSnapshot }) {
       </PageHeading>
       <View className={`gap-3 ${split ? 'flex-row items-start' : ''}`}>
         <Card className={`min-w-0 overflow-hidden ${split ? 'flex-[1.55]' : ''}`}>
-          <View className="gap-3 p-4 sm:p-5">
+          <View className="gap-3 p-4">
             <PanelHeading title="Danh sách giao dịch">
-              <MutedText aria-live="polite" accessibilityLiveRegion="polite">{rows.length} giao dịch</MutedText>
+              <MutedText className="tabular-nums" aria-live="polite" accessibilityLiveRegion="polite">{rows.length} giao dịch</MutedText>
             </PanelHeading>
             <View className="flex-row flex-wrap items-center gap-2.5">
               <Input
                 icon={Search}
-                className="min-w-[145px] flex-1"
+                className="min-w-[180px] flex-1"
                 accessibilityLabel="Tìm giao dịch"
                 placeholder="Tìm giao dịch"
                 value={query}
                 onChangeText={(value) => {
-                  setSelectedId(undefined)
-                  setQuery(value)
+                  if (Platform.OS === 'web') router.setParams({ q: value || undefined })
+                  else setLocalQuery(value)
                 }}
                 returnKeyType="search"
               />
-              <Select label="Loại giao dịch" value={type} options={typeOptions} onChange={(value) => {
-                setSelectedId(undefined)
-                setType(value)
-              }} />
+              <View className={wide ? 'w-[290px]' : 'w-full'}>
+                <SegmentedControl
+                  value={type}
+                  options={typeOptions}
+                  onChange={(value) => {
+                    setSelectedId(undefined)
+                    setType(value)
+                  }}
+                />
+              </View>
             </View>
           </View>
           {split ? (
-            <ScrollView
+            <AppScrollView
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
               style={{ maxHeight: Math.max(220, height - 325) }}
             >
               {list}
-            </ScrollView>
+            </AppScrollView>
           ) : list}
         </Card>
         {split && (

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "622400c0-f89f-45bd-84cc-2054995c2a57",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "E:\\DATN\\DATN\\docs\\architecture\\so-tien.architecture.json",
+  "output": "E:\\DATN\\DATN\\docs\\architecture\\so-tien.html",
+  "specification": {
+    "sha256": "86ce81e3c6af5f89b4dff0633c799a777cd3b11cec94b980bb706f312b7ac7c2",
+    "bytes": 14859
+  },
+  "artifact": {
+    "sha256": "eabbdaea94fe697f0ed346e05e9f428f074b8cd259f3aeebd1e6fb3c8cbaf0f1",
+    "bytes": 863032
+  }
+}

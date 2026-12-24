@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc hệ thống Sổ Tiền",
+    "locale": "vi",
+    "output": "docs/architecture/so-tien.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    },
+    "views": [
+      {
+        "id": "authentication",
+        "label": "Xác thực hiện tại",
+        "focus": ["client", "auth-api", "postgres", "google", "session", "shared"]
+      },
+      {
+        "id": "finance-demo",
+        "label": "Tài chính hiện tại",
+        "focus": ["mock-finance", "client"],
+        "note": "Các màn hình đọc cùng một bộ dữ liệu mẫu đóng gói trong ứng dụng."
+      },
+      {
+        "id": "roadmap",
+        "label": "Kiến trúc dự kiến",
+        "focus": ["local-finance", "sync", "finance-api", "ml"],
+        "note": "Luồng đề xuất dựa trên tài liệu dự án."
+      }
+    ],
+    "translations": {
+      "diagram.description.architecture": "Sơ đồ kiến trúc Sổ Tiền, gồm mã đã triển khai và luồng dự kiến.",
+      "legend.title": "Chú giải",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Dịch vụ và thư viện",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.security": "Phiên xác thực",
+      "legend.architecture.external": "Dịch vụ bên ngoài",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Dịch vụ và thư viện",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.security": "Phiên xác thực",
+      "viewer.kind.external": "Dịch vụ bên ngoài",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.toggle.title": "Đổi chế độ sáng tối (T)",
+      "viewer.theme.toggle": "Đổi chế độ sáng tối",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.motion.pause": "Tạm dừng chuyển động",
+      "viewer.motion.resume": "Tiếp tục chuyển động",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.present.exit.label": "Thoát",
+      "viewer.export.button": "Xuất",
+      "viewer.export.button.title": "Xuất sơ đồ (E)",
+      "viewer.export.menu": "Xuất sơ đồ",
+      "viewer.focus.selectedNodes": "{count} thành phần được chọn",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.rail.controls": "Bảng bên",
+      "viewer.rail.collapse": "Thu gọn bảng bên",
+      "viewer.rail.bottom": "Chuyển bảng xuống dưới sơ đồ",
+      "viewer.rail.right": "Chuyển bảng sang cạnh sơ đồ",
+      "viewer.nav.controls": "Điều khiển sơ đồ",
+      "viewer.nav.route": "Theo dõi luồng dữ liệu",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.nav.find": "Tìm thành phần",
+      "viewer.nav.guide": "Mở hướng dẫn",
+      "viewer.nav.zoomOut": "Thu nhỏ",
+      "viewer.nav.zoomIn": "Phóng to",
+      "viewer.nav.reset": "Đặt lại góc nhìn",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.finder.empty": "Không tìm thấy thành phần",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.verified": "Đã đối chiếu với Git",
+      "viewer.passport.verificationScope": "Đã đối chiếu với dữ liệu Git cục bộ tại commit được ghi trong sơ đồ.",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.sourceCount.one": "{count} tham chiếu đã kiểm tra",
+      "viewer.passport.sourceCount.other": "{count} tham chiếu đã kiểm tra",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.common.clear": "Xóa lựa chọn"
+    }
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Ứng dụng Sổ Tiền",
+      "sublabel": "Expo · React Native và React Native Web",
+      "pos": [40, 180],
+      "size": [242, 66],
+      "sources": [
+        {"path": "apps/client/package.json", "line": 18, "end_line": 48, "label": "Thư viện client và TypeScript"},
+        {"path": "apps/client/src/app/_layout.tsx", "line": 17, "end_line": 58, "label": "Khôi phục phiên và bảo vệ route"},
+        {"path": "apps/client/src/services/auth-api.ts", "line": 1, "end_line": 113, "label": "Client REST và hợp đồng xác thực"}
+      ]
+    },
+    {
+      "id": "auth-api",
+      "type": "backend",
+      "label": "API xác thực",
+      "sublabel": "Node.js · Express · TypeScript",
+      "pos": [476, 180],
+      "size": [221, 66],
+      "sources": [
+        {"path": "apps/api/src/app.ts", "line": 8, "end_line": 16, "label": "Router Express tại /api/auth"},
+        {"path": "apps/api/src/auth/routes.ts", "line": 1, "end_line": 203, "label": "Đăng ký, đăng nhập và xử lý phiên"},
+        {"path": "apps/api/src/db.ts", "line": 1, "end_line": 8, "label": "Prisma Client và adapter PostgreSQL"}
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Người dùng, danh tính OAuth và phiên",
+      "pos": [878, 180],
+      "size": [244, 66],
+      "sources": [
+        {"path": "apps/api/prisma/schema.prisma", "line": 7, "end_line": 57, "label": "Bốn mô hình xác thực"},
+        {"path": "apps/api/src/auth/sessions.ts", "line": 5, "end_line": 37, "label": "Tạo, tra cứu và thu hồi phiên"},
+        {"path": "apps/api/src/index.ts", "line": 6, "end_line": 27, "label": "Kết nối DB và dọn bản ghi hết hạn"}
+      ]
+    },
+    {
+      "id": "session",
+      "type": "security",
+      "label": "Phiên phía client",
+      "sublabel": "Web: cookie HttpOnly · Android: SecureStore",
+      "pos": [33, 40],
+      "size": [256, 65],
+      "sources": [
+        {"path": "apps/client/src/services/session-storage.ts", "line": 1, "end_line": 15, "label": "Đọc, lưu và xóa token Android"},
+        {"path": "apps/client/src/hooks/use-auth.ts", "line": 29, "end_line": 96, "label": "Lưu thông tin phiên và khôi phục"},
+        {"path": "apps/api/src/auth/routes.ts", "line": 33, "end_line": 62, "label": "Cookie Web và Bearer token"}
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google OAuth",
+      "sublabel": "Chỉ dùng khi đã cấu hình Google",
+      "pos": [470, 40],
+      "size": [233, 65],
+      "sources": [
+        {"path": "apps/api/src/auth/google.ts", "line": 12, "end_line": 45, "label": "PKCE, đổi mã và xác minh ID token"},
+        {"path": "apps/client/src/services/google-login.web.ts", "line": 4, "end_line": 11, "label": "Chuyển hướng trình duyệt"},
+        {"path": "apps/client/src/services/google-login.ts", "line": 5, "end_line": 29, "label": "SDK Google trên Android"}
+      ]
+    },
+    {
+      "id": "mock-finance",
+      "type": "frontend",
+      "label": "Dữ liệu tài chính mẫu",
+      "sublabel": "mockFinanceRepository · dữ liệu trong mã",
+      "pos": [34, 328],
+      "size": [254, 65],
+      "sources": [
+        {"path": "apps/client/src/app/(internal)/_layout.tsx", "line": 1, "end_line": 12, "label": "Nối nguồn mẫu với FinanceProvider"},
+        {"path": "apps/client/src/hooks/use-finance.tsx", "line": 11, "end_line": 34, "label": "Đọc và phân phối FinanceSnapshot"},
+        {"path": "apps/client/src/services/mock-finance.ts", "line": 58, "end_line": 99, "label": "Snapshot và số dự báo cố định"}
+      ]
+    },
+    {
+      "id": "shared",
+      "type": "backend",
+      "icon": "none",
+      "label": "@so-tien/shared",
+      "sublabel": "Thư viện kiểu dữ liệu và schema Zod",
+      "pos": [479, 328],
+      "size": [215, 65],
+      "sources": [
+        {"path": "packages/shared/src/auth.ts", "line": 1, "end_line": 79, "label": "Schema và kiểu dữ liệu xác thực"},
+        {"path": "apps/client/src/services/auth-api.ts", "line": 1, "end_line": 5, "label": "Frontend nhập schema dùng chung"},
+        {"path": "apps/api/src/auth/routes.ts", "line": 1, "end_line": 10, "label": "API nhập schema dùng chung"}
+      ]
+    },
+    {
+      "id": "local-finance",
+      "type": "database",
+      "label": "Kho tài chính cục bộ",
+      "sublabel": "Expo SQLite (Android) · IndexedDB (Web)",
+      "pos": [40, 512],
+      "size": [240, 65],
+      "sources": [
+        {"path": "QUY_TRINH_PHAT_TRIEN.md", "line": 37, "end_line": 40, "label": "Kế hoạch lưu trữ cục bộ"},
+        {"path": "README.md", "line": 54, "end_line": 58, "label": "Hướng thay thế nguồn dữ liệu mẫu"}
+      ]
+    },
+    {
+      "id": "sync",
+      "type": "backend",
+      "label": "Đồng bộ offline-first",
+      "sublabel": "Hàng đợi · thử lại · xử lý xung đột",
+      "pos": [360, 512],
+      "size": [210, 65],
+      "sources": [
+        {"path": "QUY_TRINH_PHAT_TRIEN.md", "line": 39, "end_line": 40, "label": "Kế hoạch đồng bộ offline-first"},
+        {"path": "QUY_TRINH_PHAT_TRIEN.md", "line": 153, "end_line": 154, "label": "Trạng thái và quy tắc đồng bộ"},
+        {"path": "apps/client/src/screens/settings.tsx", "line": 362, "end_line": 369, "label": "Các nút dữ liệu hiện bị vô hiệu hóa"}
+      ]
+    },
+    {
+      "id": "finance-api",
+      "type": "backend",
+      "label": "REST API tài chính",
+      "sublabel": "Express · Prisma · PostgreSQL",
+      "pos": [650, 512],
+      "size": [188, 65],
+      "sources": [
+        {"path": "QUY_TRINH_PHAT_TRIEN.md", "line": 34, "end_line": 38, "label": "Kế hoạch REST và dữ liệu tài chính"},
+        {"path": "README.md", "line": 54, "end_line": 58, "label": "Tích hợp REST dự kiến"},
+        {"path": "apps/api/src/app.ts", "line": 8, "end_line": 16, "label": "Router hiện tại chỉ có xác thực"}
+      ]
+    },
+    {
+      "id": "ml",
+      "type": "backend",
+      "label": "Dịch vụ dự báo ML",
+      "sublabel": "Python · FastAPI · scikit-learn",
+      "pos": [923, 512],
+      "size": [199, 65],
+      "sources": [
+        {"path": "QUY_TRINH_PHAT_TRIEN.md", "line": 35, "end_line": 38, "label": "Kế hoạch dịch vụ dự báo"},
+        {"path": "apps/client/src/screens/forecast.tsx", "line": 11, "end_line": 32, "label": "Màn dự báo hiện hiển thị số liệu mẫu"}
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Đã triển khai trong mã",
+      "wraps": ["client", "auth-api", "postgres", "session", "google", "mock-finance", "shared"],
+      "pad": 20
+    },
+    {
+      "kind": "region",
+      "label": "Dự kiến · chưa triển khai",
+      "wraps": ["local-finance", "sync", "finance-api", "ml"],
+      "pad": 20
+    }
+  ],
+  "connections": [
+    {"id": "auth-request", "from": "client", "to": "auth-api", "label": "REST /api/auth", "variant": "emphasis"},
+    {"id": "auth-response", "from": "auth-api", "to": "client", "label": "Phiên, cookie hoặc token"},
+    {"id": "auth-persistence", "from": "auth-api", "to": "postgres", "label": "Đọc/ghi qua Prisma", "variant": "emphasis"},
+    {"id": "client-session", "from": "client", "to": "session", "label": "Đọc/lưu phiên"},
+    {"id": "google-web", "from": "auth-api", "to": "google", "label": "Đổi mã OAuth (Web)", "variant": "security"},
+    {"id": "demo-snapshot", "from": "mock-finance", "to": "client", "label": "FinanceSnapshot", "variant": "emphasis"},
+    {"id": "client-contract", "from": "client", "to": "shared", "label": "Schema Zod"},
+    {"id": "api-contract", "from": "auth-api", "to": "shared", "label": "Schema Zod"},
+    {"id": "planned-outbox", "from": "local-finance", "to": "sync", "label": "Bản ghi chờ", "variant": "dashed"},
+    {"id": "planned-sync", "from": "sync", "to": "finance-api", "label": "Đẩy/kéo", "variant": "dashed"},
+    {"id": "planned-forecast", "from": "finance-api", "to": "ml", "label": "Dự báo", "variant": "dashed"}
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Xác thực đang hoạt động trong mã",
+      "items": [
+        "Web và Android dùng chung Expo Router. Các màn hình nội bộ chỉ mở khi trạng thái phiên là signed-in.",
+        "Express xử lý đăng ký và đăng nhập rồi đọc hoặc ghi dữ liệu xác thực qua Prisma. PostgreSQL lưu người dùng, danh tính Google, phiên và yêu cầu OAuth tạm thời.",
+        "Web gửi cookie HttpOnly. Android giữ token trong Expo SecureStore và gửi qua Authorization: Bearer. API lưu hàm băm của token phiên.",
+        "Khi Google được cấu hình, trình duyệt dùng chuyển hướng OAuth với PKCE; Android lấy ID token qua SDK Google rồi gửi về API để xác minh."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Các màn hình tài chính đọc dữ liệu mẫu",
+      "items": [
+        "FinanceProvider đọc FinanceSnapshot từ mockFinanceRepository khi mở nhóm màn hình nội bộ.",
+        "Tổng quan, giao dịch, tài khoản, ngân sách, thống kê và dự báo dùng chung snapshot. Client tính thu chi và mức sử dụng ngân sách theo kỳ từ giao dịch mẫu.",
+        "Màn Dự báo hiển thị các ước tính cố định theo danh mục. Cấu hình và schema máy chủ hiện phục vụ xác thực."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Luồng dự kiến khi có dữ liệu thật",
+      "items": [
+        "Client dự kiến đọc snapshot cục bộ từ SQLite trên Android và IndexedDB trên Web. Thay đổi đã lưu cục bộ vào hàng đợi.",
+        "Khi có mạng, lớp đồng bộ dự kiến gửi thay đổi và nhận cập nhật từ REST API tài chính. Thiết kế cần thử lại an toàn, chống gửi trùng và giải quyết xung đột.",
+        "API tài chính dự kiến lưu dữ liệu qua Prisma vào PostgreSQL và gửi dữ liệu chi tiêu sang FastAPI để nhận dự báo từ mô hình scikit-learn.",
+        "Khung dự kiến và nét đứt mô tả luồng đề xuất từ tài liệu dự án."
+      ]
+    }
+  ]
+}

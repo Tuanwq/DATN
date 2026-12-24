@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Trình tự đăng ký bằng email",
+    "locale": "vi",
+    "translations": {
+      "page.title": "{title}",
+      "legend.title": "Chú giải",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.export.button": "Xuất",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Máy chủ",
+      "viewer.kind.security": "Xác thực",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.external": "Bên ngoài",
+      "diagram.description.architecture": "Sơ đồ kiến trúc xác thực Sổ Tiền.",
+      "diagram.description.sequence": "Sơ đồ trình tự xác thực Sổ Tiền.",
+      "diagram.description.erd": "Sơ đồ quan hệ dữ liệu xác thực Sổ Tiền.",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Máy chủ",
+      "legend.architecture.security": "Xác thực",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.external": "Bên ngoài",
+      "legend.erd.pk": "Khóa chính",
+      "legend.erd.fk": "Khóa ngoại",
+      "legend.erd.uk": "Duy nhất",
+      "legend.erd.one": "Một",
+      "legend.erd.many": "Nhiều",
+      "legend.erd.optional": "Tùy chọn",
+      "legend.sequence.emphasis": "Yêu cầu chính",
+      "legend.sequence.return": "Phản hồi",
+      "legend.sequence.security": "Bước xác thực",
+      "legend.sequence.default": "Tương tác",
+      "legend.sequence.dashed": "Đề xuất"
+    },
+    "output": "docs/authentication/02-dang-ky.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    }
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Người dùng",
+      "sublabel": "Web hoặc Android",
+      "sources": [
+        {
+          "path": "apps/client/src/screens/register.tsx",
+          "line": 62,
+          "end_line": 115,
+          "label": "Trường nhập và nút tạo tài khoản"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Ứng dụng",
+      "sublabel": "Form · Zustand · Zod",
+      "sources": [
+        {
+          "path": "apps/client/src/screens/register.tsx",
+          "line": 32,
+          "end_line": 49,
+          "label": "Xác thực form, gọi API và điều hướng"
+        },
+        {
+          "path": "apps/client/src/services/auth-api.ts",
+          "line": 72,
+          "end_line": 82,
+          "label": "Yêu cầu đăng nhập và đăng ký"
+        },
+        {
+          "path": "apps/client/src/services/auth-messages.ts",
+          "line": 4,
+          "end_line": 22,
+          "label": "Ánh xạ lỗi tiếng Việt"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "Zod · Argon2id",
+      "sources": [
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 109,
+          "end_line": 117,
+          "label": "Đăng ký và các mã trạng thái"
+        },
+        {
+          "path": "apps/api/src/auth/password.ts",
+          "line": 7,
+          "end_line": 25,
+          "label": "Băm và bắt xung đột duy nhất"
+        },
+        {
+          "path": "packages/shared/src/auth.ts",
+          "line": 3,
+          "end_line": 32,
+          "label": "Chuẩn hóa và xác thực Zod"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Prisma · users",
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 7,
+          "end_line": 20,
+          "label": "Mô hình User"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000000_create_auth/migration.sql",
+          "line": 37,
+          "end_line": 37,
+          "label": "Ràng buộc duy nhất theo email"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000100_enable_registration/migration.sql",
+          "line": 3,
+          "end_line": 21,
+          "label": "Chuẩn hóa email ở PostgreSQL"
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "label": "Hộp thư",
+      "sublabel": "Đề xuất · xác minh email",
+      "sources": [
+        {
+          "path": "docs/dang-ky.md",
+          "line": 5,
+          "end_line": 10,
+          "label": "Xác minh email hiện chưa có"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 446,
+      "label": "Hiện có · tạo tài khoản"
+    },
+    {
+      "from": 468,
+      "to": 614,
+      "label": "Hiện có · nếu yêu cầu thất bại"
+    },
+    {
+      "from": 636,
+      "to": 933,
+      "label": "Đề xuất · xác minh quyền sở hữu email"
+    }
+  ],
+  "messages": [
+    {
+      "id": "enter",
+      "from": "user",
+      "to": "client",
+      "y": 160,
+      "label": "Nhập email và mật khẩu",
+      "variant": "default",
+      "note": "Form kiểm tra email, độ dài và xác nhận bằng Zod."
+    },
+    {
+      "id": "bad-form",
+      "from": "client",
+      "to": "user",
+      "y": 221,
+      "label": "Nếu sai: lỗi tại form",
+      "variant": "return"
+    },
+    {
+      "id": "request",
+      "from": "client",
+      "to": "api",
+      "y": 251,
+      "label": "POST /api/auth/register",
+      "variant": "emphasis",
+      "note": "API kiểm tra Origin, tần suất và schema trước khi băm Argon2id."
+    },
+    {
+      "id": "insert",
+      "from": "api",
+      "to": "db",
+      "y": 312,
+      "label": "INSERT users",
+      "variant": "security",
+      "note": "PostgreSQL kiểm tra email duy nhất ngay khi ghi."
+    },
+    {
+      "id": "inserted",
+      "from": "db",
+      "to": "api",
+      "y": 373,
+      "label": "Tạo thành công",
+      "variant": "return"
+    },
+    {
+      "id": "created",
+      "from": "api",
+      "to": "client",
+      "y": 403,
+      "label": "201 Created · body rỗng",
+      "variant": "return"
+    },
+    {
+      "id": "login-page",
+      "from": "client",
+      "to": "user",
+      "y": 433,
+      "label": "Về trang đăng nhập",
+      "variant": "return"
+    },
+    {
+      "id": "invalid-input",
+      "from": "api",
+      "to": "client",
+      "y": 480,
+      "label": "400 / 403 / 429",
+      "variant": "return",
+      "note": "Sai dữ liệu, sai Origin hoặc vượt giới hạn."
+    },
+    {
+      "id": "constraint",
+      "from": "db",
+      "to": "api",
+      "y": 541,
+      "label": "Nếu trùng: Prisma P2002",
+      "variant": "return"
+    },
+    {
+      "id": "duplicate",
+      "from": "api",
+      "to": "client",
+      "y": 571,
+      "label": "409 EMAIL_ALREADY_REGISTERED",
+      "variant": "return"
+    },
+    {
+      "id": "feedback",
+      "from": "client",
+      "to": "user",
+      "y": 601,
+      "label": "Hiển thị lỗi, cho sửa hoặc thử lại",
+      "variant": "return"
+    },
+    {
+      "id": "start",
+      "from": "client",
+      "to": "api",
+      "y": 648,
+      "label": "POST /register/start",
+      "variant": "dashed",
+      "note": "Chỉ nhận email. Phản hồi 202 giống nhau kể cả khi email đã có."
+    },
+    {
+      "id": "challenge",
+      "from": "api",
+      "to": "db",
+      "y": 709,
+      "label": "Lưu mã băm, hạn và mục đích",
+      "variant": "dashed"
+    },
+    {
+      "id": "send",
+      "from": "api",
+      "to": "mail",
+      "y": 739,
+      "label": "Gửi liên kết nếu đủ điều kiện",
+      "variant": "dashed"
+    },
+    {
+      "id": "mail-open",
+      "from": "mail",
+      "to": "user",
+      "y": 769,
+      "label": "Người dùng nhận liên kết",
+      "variant": "dashed"
+    },
+    {
+      "id": "confirm",
+      "from": "user",
+      "to": "client",
+      "y": 799,
+      "label": "Mở liên kết và đặt mật khẩu",
+      "variant": "dashed"
+    },
+    {
+      "id": "complete",
+      "from": "client",
+      "to": "api",
+      "y": 829,
+      "label": "POST /register/complete",
+      "variant": "dashed"
+    },
+    {
+      "id": "activate",
+      "from": "api",
+      "to": "db",
+      "y": 859,
+      "label": "Dùng mã một lần + INSERT",
+      "variant": "dashed",
+      "note": "Cùng giao dịch, ghi email đã xác minh và băm mật khẩu."
+    },
+    {
+      "id": "proposed-outcome",
+      "from": "api",
+      "to": "client",
+      "y": 920,
+      "label": "201 hoặc mã không hợp lệ",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hiện có · kiểm tra email và chống tạo trùng",
+      "items": [
+        "Không có bước đọc trước để quyết định email tồn tại. UNIQUE là lớp quyết định, kể cả yêu cầu đồng thời.",
+        "Mật khẩu ≥15 ký tự Unicode và tối đa 1.024 đơn vị mã UTF-16. Xác nhận phải khớp nguyên văn. API chỉ lưu bản băm."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hiện có · lỗi nhìn thấy từ bên ngoài",
+      "items": [
+        "400 INVALID_EMAIL / INVALID_PASSWORD / PASSWORD_MISMATCH; 403 khi Origin sai; 429 khi bị giới hạn; 409 khi trùng; 500 khi lỗi máy chủ.",
+        "409 và thông báo tiếng Việt hiện tiết lộ email đã có tài khoản."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Đề xuất · tránh chiếm chỗ bằng email người khác",
+      "items": [
+        "Chỉ tạo users sau khi chứng minh quyền truy cập hộp thư. GET mở trang xác minh; POST hoàn tất sau thao tác của người dùng.",
+        "Mã hết hạn, đã dùng hoặc không hợp lệ có cùng lỗi. Gửi lại theo hạn mức. Giữ luồng về màn đăng nhập sau 201."
+      ]
+    }
+  ]
+}

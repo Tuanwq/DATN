@@ -43,7 +43,11 @@ export const googleLoginRequestSchema = z.object({
 })
 
 export const authSessionSchema = z.object({
-  user: z.object({ id: z.uuid(), email: emailSchema }),
+  user: z.object({
+    id: z.uuid(),
+    email: emailSchema,
+    avatarUrl: z.url({ protocol: /^https$/ }).optional().catch(undefined),
+  }),
   expiresAt: z.iso.datetime(),
 })
 export const loginResponseSchema = authSessionSchema.extend({ token: authTokenSchema.optional() })

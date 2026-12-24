@@ -6,10 +6,11 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:seed:categories": "tsx prisma/seed-categories.ts",
     "build": "pnpm --filter @so-tien/shared build && pnpm db:generate && tsc",
     "dev": "pnpm --filter @so-tien/shared build && pnpm db:generate && tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test": "pnpm build && node --test test/auth.test.mjs",
+    "test": "pnpm build && node --test test/auth.test.mjs test/profile.test.mjs test/accounts-categories.test.mjs",
     "user:fixture": "tsx src/dev/seed-auth.ts"
   },
   "dependencies": {

@@ -1,0 +1,501 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Mô hình dữ liệu xác thực Sổ Tiền",
+    "locale": "vi",
+    "translations": {
+      "page.title": "{title}",
+      "legend.title": "Chú giải",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.export.button": "Xuất",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Máy chủ",
+      "viewer.kind.security": "Xác thực",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.external": "Bên ngoài",
+      "diagram.description.architecture": "Sơ đồ kiến trúc xác thực Sổ Tiền.",
+      "diagram.description.sequence": "Sơ đồ trình tự xác thực Sổ Tiền.",
+      "diagram.description.erd": "Sơ đồ quan hệ dữ liệu xác thực Sổ Tiền.",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Máy chủ",
+      "legend.architecture.security": "Xác thực",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.external": "Bên ngoài",
+      "legend.erd.pk": "Khóa chính",
+      "legend.erd.fk": "Khóa ngoại",
+      "legend.erd.uk": "Duy nhất",
+      "legend.erd.one": "Một",
+      "legend.erd.many": "Nhiều",
+      "legend.erd.optional": "Tùy chọn",
+      "legend.sequence.emphasis": "Yêu cầu chính",
+      "legend.sequence.return": "Phản hồi",
+      "legend.sequence.security": "Bước xác thực",
+      "legend.sequence.default": "Tương tác",
+      "legend.sequence.dashed": "Đề xuất"
+    },
+    "output": "docs/authentication/05-erd.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    },
+    "views": [
+      {
+        "id": "existing",
+        "label": "Bốn bảng hiện có",
+        "focus": [
+          "users",
+          "auth_identities",
+          "auth_sessions",
+          "oauth_attempts"
+        ]
+      },
+      {
+        "id": "additions",
+        "label": "Bổ sung đề xuất",
+        "focus": [
+          "users",
+          "auth_sessions",
+          "email_verification_challenges",
+          "google_link_tickets"
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "entityW": 252,
+    "gapX": 98,
+    "gapY": 76
+  },
+  "entities": [
+    {
+      "id": "auth_identities",
+      "label": "auth_identities",
+      "sublabel": "Định danh Google",
+      "tag": "Hiện có",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "provider",
+          "type": "varchar(32)",
+          "key": "pk"
+        },
+        {
+          "name": "provider_subject",
+          "type": "varchar(255)",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        }
+      ],
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 22,
+          "end_line": 31,
+          "label": "Định danh và khóa chính ghép"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000000_create_auth/migration.sql",
+          "line": 37,
+          "end_line": 46,
+          "label": "Index và khóa ngoại CASCADE"
+        },
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 86,
+          "end_line": 109,
+          "label": "Tra theo sub và tạo định danh"
+        }
+      ]
+    },
+    {
+      "id": "oauth_attempts",
+      "label": "oauth_attempts",
+      "sublabel": "Thử thách OAuth · 5 phút",
+      "tag": "Hiện có",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "token_hash",
+          "type": "char(64)",
+          "key": "pk"
+        },
+        {
+          "name": "platform",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "is_registration",
+          "type": "boolean"
+        },
+        {
+          "name": "nonce_hash",
+          "type": "char(64)"
+        },
+        {
+          "name": "browser_hash",
+          "type": "char(64)"
+        },
+        {
+          "name": "verifier",
+          "type": "varchar(128)"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 46,
+          "end_line": 57,
+          "label": "Các cột của lượt OAuth"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000100_enable_registration/migration.sql",
+          "line": 23,
+          "end_line": 24,
+          "label": "Cột ý định đăng ký"
+        },
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 50,
+          "end_line": 84,
+          "label": "Tạo và xóa một lần"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "Tài khoản và thông tin mật khẩu",
+      "tag": "Hiện có",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "email",
+          "type": "varchar(254)",
+          "key": "uk"
+        },
+        {
+          "name": "password_hash",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 7,
+          "end_line": 20,
+          "label": "Cấu trúc User"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000000_create_auth/migration.sql",
+          "line": 3,
+          "end_line": 9,
+          "label": "Kiểu SQL của users"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000100_enable_registration/migration.sql",
+          "line": 3,
+          "end_line": 21,
+          "label": "Ràng buộc chuẩn hóa email"
+        }
+      ]
+    },
+    {
+      "id": "auth_sessions",
+      "label": "auth_sessions",
+      "sublabel": "Phiên opaque · hash token",
+      "tag": "Hiện có",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "token_hash",
+          "type": "char(64)",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 32,
+          "end_line": 44,
+          "label": "Cột, khóa và index phiên"
+        },
+        {
+          "path": "apps/api/prisma/migrations/20261116000000_create_auth/migration.sql",
+          "line": 37,
+          "end_line": 46,
+          "label": "Index, FK và CASCADE"
+        },
+        {
+          "path": "apps/api/src/auth/sessions.ts",
+          "line": 5,
+          "end_line": 37,
+          "label": "Vòng đời của phiên"
+        }
+      ]
+    },
+    {
+      "id": "email_verification_challenges",
+      "label": "email_verification_challenges",
+      "sublabel": "Chứng minh quyền sở hữu email",
+      "tag": "Đề xuất",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "token_hash",
+          "type": "char(64)",
+          "key": "pk"
+        },
+        {
+          "name": "email",
+          "type": "varchar(254)"
+        },
+        {
+          "name": "purpose",
+          "type": "varchar(24)"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "consumed_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/dang-ky.md",
+          "line": 5,
+          "end_line": 10,
+          "label": "Căn cứ đề xuất xác minh email"
+        },
+        {
+          "path": "apps/api/src/auth/password.ts",
+          "line": 16,
+          "end_line": 24,
+          "label": "Điểm ghi người dùng hiện tại"
+        }
+      ]
+    },
+    {
+      "id": "google_link_tickets",
+      "label": "google_link_tickets",
+      "sublabel": "Yêu cầu liên kết Google",
+      "tag": "Đề xuất",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "attempt_hash",
+          "type": "char(64)",
+          "key": "uk"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "session_token_hash",
+          "type": "char(64)",
+          "key": "fk",
+          "references": "auth_sessions.token_hash"
+        },
+        {
+          "name": "provider_subject",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "consumed_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 69,
+          "end_line": 100,
+          "label": "Attempt và phân giải hiện tại"
+        },
+        {
+          "path": "docs/dang-ky.md",
+          "line": 5,
+          "end_line": 10,
+          "label": "Căn cứ tách liên kết khỏi email"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "identity-user",
+      "from": "auth_identities",
+      "to": "users",
+      "label": "user_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "session-user",
+      "from": "auth_sessions",
+      "to": "users",
+      "label": "user_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "verification-user",
+      "from": "email_verification_challenges",
+      "to": "users",
+      "label": "user_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "toOptional": true
+    },
+    {
+      "id": "link-session",
+      "from": "google_link_tickets",
+      "to": "auth_sessions",
+      "label": "session_token_hash",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "link-user",
+      "from": "google_link_tickets",
+      "to": "users",
+      "label": "user_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hiện có · khóa, quan hệ và giới hạn",
+      "items": [
+        "users có 0..n auth_identities và 0..n auth_sessions. Mỗi bản ghi con có đúng 1 user; xóa user sẽ xóa các bản ghi con.",
+        "auth_identities có khóa chính ghép (provider, provider_subject) và index user_id. oauth_attempts đứng độc lập, có hạn và bị xóa khi tiêu thụ.",
+        "Các cột có thể NULL: users.password_hash, auth_sessions.revoked_at, oauth_attempts.browser_hash và oauth_attempts.verifier."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hiện có · khi dữ liệu xung đột",
+      "items": [
+        "UNIQUE email hoặc PK danh tính trùng làm INSERT thất bại. Tiêu thụ attempt lần hai không còn hàng phù hợp. Phiên hết hạn hoặc thu hồi không thỏa truy vấn xác thực."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Đề xuất · bổ sung có điều kiện",
+      "items": [
+        "email_verification_challenges.user_id có thể NULL lúc đăng ký mới. consumed_at NULL đến khi dùng; chỉ lưu hash của mã. Thêm users.email_verified_at và auth_sessions.last_seen_at khi triển khai.",
+        "google_link_tickets chỉ hoàn tất khi provider_subject đã xác minh, ticket còn hạn và user khớp phiên. attempt_hash dùng đối chiếu với lượt OAuth trước khi lượt đó bị xóa; chủ đích không đặt FK tới bảng tạm.",
+        "Giữ khóa (provider, provider_subject) làm quyết định cuối cùng khi hai lượt liên kết tranh chấp. Refresh token là phương án mở rộng, chưa thuộc mô hình đề xuất chính."
+      ]
+    }
+  ]
+}

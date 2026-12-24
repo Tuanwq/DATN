@@ -1,0 +1,466 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Trình tự xác thực Google trên Web và Android",
+    "locale": "vi",
+    "translations": {
+      "page.title": "{title}",
+      "legend.title": "Chú giải",
+      "viewer.outline.title": "Thành phần",
+      "viewer.rail.show": "Ghi chú và thành phần",
+      "viewer.toolbar.actions": "Thao tác trên sơ đồ",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.preset.style": "Kiểu hiển thị",
+      "viewer.present.present": "Trình chiếu",
+      "viewer.export.button": "Xuất",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.passport.eyebrow": "Thông tin thành phần",
+      "viewer.passport.evidence": "Bằng chứng từ kho mã",
+      "viewer.passport.relations": "Liên kết",
+      "viewer.passport.source.openLink": "Mở ↗",
+      "viewer.finder.title": "Tìm thành phần",
+      "viewer.finder.placeholder": "Tìm theo tên hoặc ID",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.nav.route.short": "LUỒNG",
+      "viewer.nav.radar.short": "BẢN ĐỒ",
+      "viewer.nav.lens.short": "VAI TRÒ",
+      "viewer.kind.frontend": "Ứng dụng",
+      "viewer.kind.backend": "Máy chủ",
+      "viewer.kind.security": "Xác thực",
+      "viewer.kind.database": "Kho dữ liệu",
+      "viewer.kind.external": "Bên ngoài",
+      "diagram.description.architecture": "Sơ đồ kiến trúc xác thực Sổ Tiền.",
+      "diagram.description.sequence": "Sơ đồ trình tự xác thực Sổ Tiền.",
+      "diagram.description.erd": "Sơ đồ quan hệ dữ liệu xác thực Sổ Tiền.",
+      "legend.architecture.frontend": "Ứng dụng",
+      "legend.architecture.backend": "Máy chủ",
+      "legend.architecture.security": "Xác thực",
+      "legend.architecture.database": "Kho dữ liệu",
+      "legend.architecture.external": "Bên ngoài",
+      "legend.erd.pk": "Khóa chính",
+      "legend.erd.fk": "Khóa ngoại",
+      "legend.erd.uk": "Duy nhất",
+      "legend.erd.one": "Một",
+      "legend.erd.many": "Nhiều",
+      "legend.erd.optional": "Tùy chọn",
+      "legend.sequence.emphasis": "Yêu cầu chính",
+      "legend.sequence.return": "Phản hồi",
+      "legend.sequence.security": "Bước xác thực",
+      "legend.sequence.default": "Tương tác",
+      "legend.sequence.dashed": "Đề xuất"
+    },
+    "output": "docs/authentication/04-google.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Tuanwq/DATN",
+      "revision": "d95e11da97e67e57c77a5d832134dca87673e756"
+    }
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Người dùng",
+      "sublabel": "Đăng nhập hoặc đăng ký",
+      "sources": [
+        {
+          "path": "apps/client/src/screens/login.tsx",
+          "line": 47,
+          "end_line": 55,
+          "label": "Chọn đăng nhập Google"
+        },
+        {
+          "path": "apps/client/src/screens/register.tsx",
+          "line": 51,
+          "end_line": 59,
+          "label": "Chọn đăng ký Google"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Ứng dụng",
+      "sublabel": "Trình duyệt hoặc SDK Android",
+      "sources": [
+        {
+          "path": "apps/client/src/services/google-login.web.ts",
+          "line": 4,
+          "end_line": 11,
+          "label": "Chuyển hướng trình duyệt"
+        },
+        {
+          "path": "apps/client/src/services/google-login.ts",
+          "line": 5,
+          "end_line": 29,
+          "label": "SDK, nonce và ID token"
+        },
+        {
+          "path": "apps/client/src/hooks/use-auth.ts",
+          "line": 117,
+          "end_line": 125,
+          "label": "Nhận và hoàn tất phiên"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "Attempt · OIDC · phiên",
+      "sources": [
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 71,
+          "end_line": 82,
+          "label": "Đối chiếu nonce và subject"
+        },
+        {
+          "path": "apps/api/src/auth/routes.ts",
+          "line": 119,
+          "end_line": 182,
+          "label": "Endpoint OAuth Web và Android"
+        },
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 9,
+          "end_line": 84,
+          "label": "Tạo, đổi mã và tiêu thụ attempt"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google Identity",
+      "sublabel": "OAuth 2.0 · OpenID Connect",
+      "sources": [
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 19,
+          "end_line": 44,
+          "label": "Mã OAuth và xác minh ID token"
+        },
+        {
+          "path": "apps/client/src/services/google-login.ts",
+          "line": 12,
+          "end_line": 28,
+          "label": "Client Google trên Android"
+        },
+        {
+          "path": "docs/dang-nhap.md",
+          "line": 22,
+          "end_line": 31,
+          "label": "Cấu hình Google hai nền tảng"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Attempt · identity · phiên",
+      "sources": [
+        {
+          "path": "apps/api/prisma/schema.prisma",
+          "line": 22,
+          "end_line": 57,
+          "label": "Mô hình xác thực PostgreSQL"
+        },
+        {
+          "path": "apps/api/src/auth/google.ts",
+          "line": 86,
+          "end_line": 119,
+          "label": "Tra cứu hoặc tạo theo subject"
+        },
+        {
+          "path": "apps/api/src/auth/sessions.ts",
+          "line": 7,
+          "end_line": 22,
+          "label": "Lưu phiên Sổ Tiền"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 264,
+      "label": "Hiện có · bắt đầu trên cả hai nền tảng"
+    },
+    {
+      "from": 286,
+      "to": 533,
+      "label": "Hiện có · Web dùng mã OAuth và PKCE"
+    },
+    {
+      "from": 555,
+      "to": 700,
+      "label": "Hiện có · Android lấy ID token từ SDK"
+    },
+    {
+      "from": 722,
+      "to": 1001,
+      "label": "Hiện có · xác minh và phân giải tài khoản"
+    },
+    {
+      "from": 1023,
+      "to": 1229,
+      "label": "Đề xuất · liên kết chủ động"
+    }
+  ],
+  "messages": [
+    {
+      "id": "click",
+      "from": "user",
+      "to": "client",
+      "y": 160,
+      "label": "Chọn đăng nhập hoặc đăng ký Google",
+      "variant": "default"
+    },
+    {
+      "id": "start",
+      "from": "client",
+      "to": "api",
+      "y": 190,
+      "label": "POST /api/auth/google/attempts",
+      "variant": "emphasis",
+      "note": "API kiểm tra Origin, cấu hình và hạn mức. Trả 503 nếu Google chưa sẵn sàng."
+    },
+    {
+      "id": "save",
+      "from": "api",
+      "to": "db",
+      "y": 251,
+      "label": "Lưu mục đích, nonce và hạn 5 phút",
+      "variant": "security"
+    },
+    {
+      "id": "redirect-url",
+      "from": "api",
+      "to": "client",
+      "y": 298,
+      "label": "URL Google và cookie chứng minh",
+      "variant": "return"
+    },
+    {
+      "id": "web-select",
+      "from": "client",
+      "to": "google",
+      "y": 328,
+      "label": "Mở URL với state, nonce và PKCE S256",
+      "variant": "emphasis"
+    },
+    {
+      "id": "redirect-back",
+      "from": "google",
+      "to": "client",
+      "y": 358,
+      "label": "Chuyển hướng với code/state hoặc lỗi",
+      "variant": "return"
+    },
+    {
+      "id": "callback",
+      "from": "client",
+      "to": "api",
+      "y": 388,
+      "label": "GET /api/auth/google/callback",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-consume",
+      "from": "api",
+      "to": "db",
+      "y": 418,
+      "label": "Xóa attempt hợp lệ đúng cookie",
+      "variant": "security",
+      "note": "Hủy chọn hoặc sai state, cookie hay hạn: chuyển về màn xác thực với mã lỗi."
+    },
+    {
+      "id": "exchange",
+      "from": "api",
+      "to": "google",
+      "y": 490,
+      "label": "Đổi code bằng PKCE verifier",
+      "variant": "security"
+    },
+    {
+      "id": "web-id-token",
+      "from": "google",
+      "to": "api",
+      "y": 520,
+      "label": "ID token",
+      "variant": "return"
+    },
+    {
+      "id": "native-challenge",
+      "from": "api",
+      "to": "client",
+      "y": 567,
+      "label": "attempt, nonce và clientId",
+      "variant": "return"
+    },
+    {
+      "id": "native-pick",
+      "from": "client",
+      "to": "google",
+      "y": 597,
+      "label": "Mở trình chọn với nonce",
+      "variant": "emphasis"
+    },
+    {
+      "id": "native-result",
+      "from": "google",
+      "to": "client",
+      "y": 627,
+      "label": "ID token hoặc hủy",
+      "variant": "return"
+    },
+    {
+      "id": "native-send",
+      "from": "client",
+      "to": "api",
+      "y": 657,
+      "label": "POST /api/auth/google/login",
+      "variant": "emphasis"
+    },
+    {
+      "id": "native-consume",
+      "from": "api",
+      "to": "db",
+      "y": 687,
+      "label": "Xóa attempt Android còn hạn",
+      "variant": "security"
+    },
+    {
+      "id": "subject",
+      "from": "api",
+      "to": "db",
+      "y": 734,
+      "label": "Tra danh tính theo (google, sub)",
+      "variant": "security",
+      "note": "Chỉ chạy sau khi thư viện xác minh ID token và backend đối chiếu nonce với attempt."
+    },
+    {
+      "id": "known",
+      "from": "db",
+      "to": "api",
+      "y": 806,
+      "label": "Tài khoản đã liên kết, hoặc rỗng",
+      "variant": "return"
+    },
+    {
+      "id": "new-user",
+      "from": "api",
+      "to": "db",
+      "y": 836,
+      "label": "Đăng ký mới: tạo users + identity",
+      "variant": "default",
+      "note": "Chỉ khi intent=register và email hợp lệ, đã được Google xác minh."
+    },
+    {
+      "id": "rejected",
+      "from": "api",
+      "to": "client",
+      "y": 897,
+      "label": "Từ chối khi thiếu liên kết hoặc trùng email",
+      "variant": "return",
+      "note": "Token sai hoặc phát lại cũng bị từ chối. Không ghép tài khoản theo email."
+    },
+    {
+      "id": "new-session",
+      "from": "api",
+      "to": "db",
+      "y": 958,
+      "label": "Tạo phiên Sổ Tiền",
+      "variant": "security"
+    },
+    {
+      "id": "done",
+      "from": "api",
+      "to": "client",
+      "y": 988,
+      "label": "Cookie + chuyển hướng, hoặc Bearer Android",
+      "variant": "return"
+    },
+    {
+      "id": "link-intent",
+      "from": "client",
+      "to": "api",
+      "y": 1035,
+      "label": "Yêu cầu liên kết sau xác thực lại",
+      "variant": "dashed"
+    },
+    {
+      "id": "stage",
+      "from": "api",
+      "to": "db",
+      "y": 1065,
+      "label": "Gắn OAuth attempt với user và phiên",
+      "variant": "dashed",
+      "note": "Sau xác minh Google, ghi subject vào yêu cầu liên kết chờ xác nhận."
+    },
+    {
+      "id": "consent",
+      "from": "user",
+      "to": "client",
+      "y": 1126,
+      "label": "Xác nhận tài khoản Google muốn liên kết",
+      "variant": "dashed"
+    },
+    {
+      "id": "confirm",
+      "from": "client",
+      "to": "api",
+      "y": 1156,
+      "label": "POST xác nhận cùng phiên đã xác thực lại",
+      "variant": "dashed"
+    },
+    {
+      "id": "link",
+      "from": "api",
+      "to": "db",
+      "y": 1186,
+      "label": "Kiểm tra chủ sở hữu và ghi identity",
+      "variant": "dashed"
+    },
+    {
+      "id": "link-conflict",
+      "from": "api",
+      "to": "client",
+      "y": 1216,
+      "label": "Từ chối nếu subject đã thuộc user khác",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hiện có · định danh theo sub",
+      "items": [
+        "Thư viện Google xác thực chữ ký, issuer, audience và thời hạn. API đối chiếu nonce theo lượt xác thực và kiểm tra sub.",
+        "Đã có (google, sub): cấp phiên. Login chưa liên kết: từ chối. Register chưa liên kết: tạo user và identity nguyên tử, hoặc trả lỗi trùng email. Khi cùng sub tranh chấp, đọc lại identity."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hiện có · các nhánh từ chối",
+      "items": [
+        "Nếu lượt OAuth hết hạn, sai nền tảng, sai cookie Web hoặc được dùng lại, API từ chối. Web điều hướng; Android nhận mã lỗi JSON khi API xử lý yêu cầu.",
+        "Email chưa được Google xác minh, token không hợp lệ và người dùng hủy đều có phản hồi riêng. Expo Go không chạy luồng Android Google."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Đề xuất · chủ tài khoản phải xác nhận",
+      "items": [
+        "Xác thực lại trong phiên Sổ Tiền, chạy Google OAuth, rồi xác nhận bằng POST trong chính phiên đó. Link ticket có hạn và dùng một lần.",
+        "Không tự ghép theo email. Với email ngoài phạm vi Google có thẩm quyền, xác minh bằng Sổ Tiền hoặc mở đường đăng ký email rồi liên kết."
+      ]
+    }
+  ]
+}
