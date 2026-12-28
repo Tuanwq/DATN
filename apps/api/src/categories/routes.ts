@@ -76,6 +76,10 @@ export function createCategoriesRouter(config: ApiConfig, db: Database) {
       res.status(403).json({ error: 'FORBIDDEN' })
       return
     }
+    if (result.status === 'CONFLICT') {
+      res.status(409).json({ error: 'CONFLICT' })
+      return
+    }
     res.json(result.result)
   })
 

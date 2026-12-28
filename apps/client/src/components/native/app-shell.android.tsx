@@ -1,12 +1,18 @@
+import type { Account } from '@so-tien/shared/accounts'
+import type { Category } from '@so-tien/shared/categories'
 import { Link, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ChartNoAxesColumn, Grid2X2, House, ReceiptText, Settings, Target, TrendingUp, Wallet } from 'lucide-react-native'
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View, type ScrollView } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ExpandableFab, quickActions, type QuickAction } from '@/components/native/expandable-fab.android'
 import { OverviewHeaderActions } from '@/components/native/overview-header'
+import { TransactionFormDialog } from '@/components/native/transaction-form-dialog'
 import { useTheme } from '@/hooks/use-appearance'
+import { usePersonalProfile } from '@/hooks/use-personal-profile'
+import { fetchAccounts } from '@/services/accounts-api'
+import { fetchCategories } from '@/services/categories-api'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { Dialog } from '@/ui/dialog'
 import { AppScrollView, AppText, IconTile, MutedText } from '@/ui/primitives'
@@ -36,10 +42,37 @@ export function AppShell({ children }: { children: ReactNode }) {
   const scroll = useRef<ScrollView>(null)
   const [isFabOpen, setFabOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [quickRecordOpen, setQuickRecordOpen] = useState(false)
+  const [quickAccounts, setQuickAccounts] = useState<Account[]>([])
+  const [quickCategories, setQuickCategories] = useState<Category[]>([])
   const { colors, themeStyle, resolvedTheme } = useTheme()
+  const { profile } = usePersonalProfile()
   const utilitySelected = utilities.some(({ to }) => pathname === to)
   const quickAction = quickActions.find(({ id }) => panel === id)
   const dialogTitle = quickAction?.label ?? 'Thông báo'
+
+  const loadQuickRecordMeta = useCallback(async () => {
+    try {
+      const [accountsResult, categoriesResult] = await Promise.all([
+        fetchAccounts(),
+        fetchCategories(),
+      ])
+      setQuickAccounts(accountsResult.accounts)
+      setQuickCategories(categoriesResult.categories)
+    } catch {
+      // Keep previously loaded metadata if offline or transient error occurs.
+    }
+  }, [])
+
+  function handleQuickAction(action: QuickAction) {
+    if (action === 'record') {
+      setPanel(null)
+      setQuickRecordOpen(true)
+      void loadQuickRecordMeta()
+      return
+    }
+    setPanel(action)
+  }
 
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false })
@@ -87,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ExpandableFab
           isOpen={isFabOpen}
           onOpenChange={setFabOpen}
-          onAction={setPanel}
+          onAction={handleQuickAction}
           centerFromBottom={barBottom + barHeight / 2}
         />
 
@@ -120,6 +153,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Dialog title={dialogTitle} open={panel !== null && panel !== 'utilities'} onClose={() => setPanel(null)}>
           <MutedText className="px-1 pb-3">{quickAction?.previewMessage ?? 'Chưa có thông báo.'}</MutedText>
         </Dialog>
+
+        <TransactionFormDialog
+          open={quickRecordOpen}
+          transaction={null}
+          accounts={quickAccounts}
+          categories={quickCategories}
+          defaultAccountId={profile?.defaultAccountId ?? null}
+          onClose={() => setQuickRecordOpen(false)}
+          onSaved={() => {
+            void loadQuickRecordMeta()
+          }}
+        />
       </View>
     </SafeAreaView>
   )

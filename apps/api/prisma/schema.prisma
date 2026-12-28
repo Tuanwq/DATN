@@ -16,8 +16,10 @@ model User {
   identities   AuthIdentity[]
   sessions     AuthSession[]
   profile      UserProfile?
-  accounts     Account[]
-  categories   Category[]
+  accounts            Account[]
+  categories          Category[]
+  transactions        Transaction[]
+  notificationImports NotificationImport[]
 
   @@map("users")
 }
@@ -116,6 +118,8 @@ model Account {
   updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt          DateTime?     @map("deleted_at") @db.Timestamptz
   defaultForProfiles UserProfile[] @relation("UserDefaultAccount")
+  transactions       Transaction[] @relation("TransactionSourceAccount")
+  incomingTransfers  Transaction[] @relation("TransactionDestinationAccount")
 
   @@index([userId, deletedAt])
   @@map("accounts")
@@ -130,9 +134,80 @@ model Category {
   type      CategoryType
   icon      String       @db.VarChar(40)
   color     String       @db.VarChar(16)
-  isSystem  Boolean      @default(false) @map("is_system")
-  sortOrder Int          @default(0) @map("sort_order")
+  isSystem     Boolean       @default(false) @map("is_system")
+  sortOrder    Int           @default(0) @map("sort_order")
+  transactions Transaction[]
 
   @@index([userId, sortOrder])
   @@map("categories")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionSource {
+  MANUAL
+  INSTANT_PHOTO
+  BANK_NOTIFICATION
+  GROUP_SPLIT
+  DEBT_LEND
+  DEBT_BORROW
+  DEBT_REPAYMENT
+}
+
+enum NotificationImportStatus {
+  PENDING
+  CONFIRMED
+  IGNORED
+}
+
+model Transaction {
+  id                   String               @id @default(uuid()) @db.Uuid
+  userId               String               @map("user_id") @db.Uuid
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                 TransactionType
+  amountVnd            BigInt               @map("amount_vnd") @db.BigInt
+  title                String               @default("") @db.VarChar(160)
+  note                 String?              @db.Text
+  occurredAt           DateTime             @map("occurred_at") @db.Timestamptz
+  categoryId           String?              @map("category_id") @db.Uuid
+  category             Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  accountId            String               @map("account_id") @db.Uuid
+  account              Account              @relation("TransactionSourceAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  destinationAccountId String?              @map("destination_account_id") @db.Uuid
+  destinationAccount   Account?             @relation("TransactionDestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict)
+  source               TransactionSource    @default(MANUAL)
+  excludeFromMl        Boolean              @default(false) @map("exclude_from_ml")
+  version              Int                  @default(1)
+  updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt            DateTime?            @map("deleted_at") @db.Timestamptz
+  notificationImports  NotificationImport[]
+
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, categoryId, occurredAt])
+  @@index([userId, updatedAt])
+  @@map("transactions")
+}
+
+model NotificationImport {
+  id              String                   @id @default(uuid()) @db.Uuid
+  userId          String                   @map("user_id") @db.Uuid
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packageName     String                   @map("package_name") @db.VarChar(120)
+  rawHash         String                   @map("raw_hash") @db.Char(64)
+  parsedAmountVnd BigInt                   @map("parsed_amount_vnd") @db.BigInt
+  parsedType      CategoryType             @map("parsed_type")
+  parsedMerchant  String?                  @map("parsed_merchant") @db.VarChar(160)
+  occurredAt      DateTime                 @map("occurred_at") @db.Timestamptz
+  status          NotificationImportStatus @default(PENDING)
+  transactionId   String?                  @map("transaction_id") @db.Uuid
+  transaction     Transaction?             @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, rawHash])
+  @@index([userId, status, occurredAt(sort: Desc)])
+  @@map("notification_imports")
 }
