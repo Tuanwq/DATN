@@ -23,3 +23,19 @@ export function shortMonth(month: MonthKey) {
 export function formatDate(date: string) {
   return date.split('-').reverse().join('/')
 }
+
+function pad2(value: number) {
+  return String(value).padStart(2, '0')
+}
+
+export function formatIsoDate(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`
+}
+
+export function formatIsoDateTime(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())} ${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`
+}

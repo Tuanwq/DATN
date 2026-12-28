@@ -21,6 +21,15 @@ function isPrismaUniqueViolation(error: unknown): boolean {
   )
 }
 
+function isPrismaForeignKeyViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2003'
+  )
+}
+
 function serializeCategory(row: CategoryModel): Category {
   return {
     id: row.id,
@@ -160,7 +169,10 @@ export async function deleteCategory(
   userId: string,
   categoryId: string,
 ): Promise<
-  { status: 'OK'; result: DeleteCategoryResponse } | { status: 'NOT_FOUND' } | { status: 'FORBIDDEN' }
+  | { status: 'OK'; result: DeleteCategoryResponse }
+  | { status: 'NOT_FOUND' }
+  | { status: 'FORBIDDEN' }
+  | { status: 'CONFLICT' }
 > {
   const existing = await db.category.findUnique({
     where: { id: categoryId },
@@ -176,6 +188,21 @@ export async function deleteCategory(
     return { status: 'NOT_FOUND' }
   }
 
-  await db.category.delete({ where: { id: categoryId } })
-  return { status: 'OK', result: { id: categoryId } }
+  const referencingTx = await db.transaction.findFirst({
+    where: { categoryId },
+    select: { id: true },
+  })
+  if (referencingTx) {
+    return { status: 'CONFLICT' }
+  }
+
+  try {
+    await db.category.delete({ where: { id: categoryId } })
+    return { status: 'OK', result: { id: categoryId } }
+  } catch (error) {
+    if (isPrismaForeignKeyViolation(error)) {
+      return { status: 'CONFLICT' }
+    }
+    throw error
+  }
 }

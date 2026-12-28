@@ -27,10 +27,22 @@
       "react-native": "./src/categories.ts",
       "browser": "./src/categories.ts",
       "default": "./dist/categories.js"
+    },
+    "./transactions": {
+      "types": "./src/transactions.ts",
+      "react-native": "./src/transactions.ts",
+      "browser": "./src/transactions.ts",
+      "default": "./dist/transactions.js"
+    },
+    "./notification-imports": {
+      "types": "./src/notification-imports.ts",
+      "react-native": "./src/notification-imports.ts",
+      "browser": "./src/notification-imports.ts",
+      "default": "./dist/notification-imports.js"
     }
   },
   "scripts": {
-    "build": "tsc --strict --skipLibCheck --module NodeNext --target ES2022 --outDir dist src/auth.ts src/profile.ts src/accounts.ts src/categories.ts"
+    "build": "tsc --strict --skipLibCheck --module NodeNext --target ES2022 --outDir dist src/auth.ts src/profile.ts src/accounts.ts src/categories.ts src/transactions.ts src/notification-imports.ts"
   },
   "dependencies": {
     "zod": "^4.0.0"

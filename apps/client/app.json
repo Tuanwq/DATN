@@ -14,6 +14,6 @@
       "bundler": "metro",
       "output": "static"
     },
-    "plugins": ["expo-router", "expo-secure-store"]
+    "plugins": ["expo-router", "expo-secure-store", "./plugins/with-bank-notification-listener", "./plugins/with-native-datetime-picker"]
   }
 }

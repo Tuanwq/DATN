@@ -1,0 +1,13 @@
+# Decision History
+
+In-force architectural decisions, oldest first. Append-only.
+
+## H-1 · 2026-12-29 · shared-contracts, api-core, accounts-categories, transactions-notifications, client-core · L2 · run module-3-giao-dich
+Changed: Implemented Module 03 (`03A`, `03B`, `03C`) in worktree `E:/DATN/DATN-module-3`: Prisma `Transaction` & `NotificationImport` models/migration, `@so-tien/shared/transactions` & `./notification-imports`, atomic `/api/transactions` & `/api/notification-imports` APIs, `409 CONFLICT` delete guard on `DELETE /api/categories/:id`, pure-TS SHA-256 & 4-app Android bank notification parser/listener + `BankImportTray`, live-API `screens/transactions.tsx`, anti-slop pop-up `TransactionFormDialog` / `TransactionDetailPopup` with floating `DropdownSelect` and `BankBrandIcon`, and internal Android OS `DatePickerDialog`/`TimePickerDialog` Expo Config Plugin.
+Chose: Internal Expo Config Plugin + Kotlin `NotificationListenerService` + pure-TS SHA-256 (zero new external npm packages) — reason: avoids third-party native package conflicts on Expo 57 / RN 0.86 (Dwan confirmed Option 1).
+Rejected: Installing external npm packages (`react-native-android-notification-listener`, `expo-crypto`) — because: compatibility risk on Expo 57 / RN 0.86 (Dwan confirmed).
+Chose: Mount `BankImportTray` at top of `screens/transactions.tsx` (hidden when empty on Web, 1-line permission bar on Android when ungranted) — reason: preserves 4-tab Android dock and keeps transaction list visible immediately (Dwan confirmed).
+Chose: Keep `ON DELETE RESTRICT` on `transactions.category_id` and return `409 CONFLICT` on `DELETE /api/categories/:id` when referenced — reason: preserves category history instead of unhandled 500 or silent `SET NULL` (Dwan confirmed).
+Rejected: Changing `transactions.category_id` FK to `ON DELETE SET NULL` — because: loses historical category attribution (Dwan confirmed).
+Chose: Follow Module 01-02 API conventions (`404` on missing/foreign/deleted account or category, `200 { notificationImport, deduplicated: true }` on duplicate `rawHash`, base64url keyset cursor `{ occurredAt, id }`, minute-bucketed `rawHash`, conditional `updateMany` soft-delete guard) — reason: approved in plan review by Dwan.
+Chose: Anti-slop Module 03 UI (`taste-skill` principles): hide header `+` button on Android in favor of center FAB `Ghi thu/chi` opening a centered pop-up without `Hủy` or mic icon, move wallet filter into the main card as a logo+name `Mọi ví` floating dropdown (no balance clutter), use native Android OS `DatePickerDialog`/`TimePickerDialog` via internal Kotlin plugin, centered empty-state illustration, and centered detail pop-up — reason: explicitly requested and refined by Dwan during self-test.

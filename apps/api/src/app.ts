@@ -6,7 +6,9 @@ import { createAuthRouter } from './auth/routes.js'
 import { createCategoriesRouter } from './categories/routes.js'
 import type { ApiConfig } from './config.js'
 import type { Database } from './db.js'
+import { createNotificationImportsRouter } from './notification-imports/routes.js'
 import { createProfileRouter } from './profile/routes.js'
+import { createTransactionsRouter } from './transactions/routes.js'
 
 export function createApp(config: ApiConfig, db: Database, google = createGoogleProvider(config)) {
   const app = express()
@@ -31,6 +33,16 @@ export function createApp(config: ApiConfig, db: Database, google = createGoogle
     cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
     express.json({ limit: '16kb' }),
     createCategoriesRouter(config, db),
+  )
+  app.use('/api/transactions',
+    cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
+    express.json({ limit: '16kb' }),
+    createTransactionsRouter(config, db),
+  )
+  app.use('/api/notification-imports',
+    cors({ origin: config.webOrigin, credentials: true, methods: ['GET', 'POST'] }),
+    express.json({ limit: '16kb' }),
+    createNotificationImportsRouter(config, db),
   )
 
   const handleError: ErrorRequestHandler = (error, _req, res, next) => {
