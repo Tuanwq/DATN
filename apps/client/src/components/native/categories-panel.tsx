@@ -1,34 +1,46 @@
 import type { Category, CategoryColor, CategoryIcon, CategoryType } from '@so-tien/shared/categories'
 import {
   ArrowDown,
+  ArrowDownRight,
   ArrowUp,
   Banknote,
   BriefcaseBusiness,
   CarFront,
-  ChevronRight,
+  Check,
   Clapperboard,
   Coffee,
   Gift,
   GraduationCap,
   HeartPulse,
   House,
-  List,
   Lock,
   Pencil,
   PiggyBank,
   Plane,
-  Plus,
+  RotateCcw,
   ShoppingBag,
   Smartphone,
   Tag,
   Trash2,
+  TrendingUp,
   Utensils,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
-import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native'
+import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { useTheme } from '@/hooks/use-appearance'
 import { useWindowLayout } from '@/hooks/use-window-layout'
 import { computeCategoryReorderPatches, moveCustomCategoryInDraft } from '@/lib/accounts-view'
@@ -38,18 +50,8 @@ import {
   deleteCategory,
   updateCategory,
 } from '@/services/categories-api'
-import { BottomSheet } from '@/ui/bottom-sheet'
-import { ConfirmDialog, Dialog } from '@/ui/dialog'
-import {
-  AppScrollView,
-  AppText,
-  Button,
-  IconTile,
-  Input,
-  MutedText,
-  PanelHeading,
-  StatusBadge,
-} from '@/ui/primitives'
+import { ConfirmDialog } from '@/ui/dialog'
+import { AppScrollView, AppText, Button, Card, MutedText } from '@/ui/primitives'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { useToast } from '@/ui/toast'
 
@@ -74,8 +76,8 @@ const CATEGORY_ICON_MAP: Record<CategoryIcon, LucideIcon> = {
 
 const CATEGORY_COLOR_OPTIONS: readonly { value: CategoryColor; label: string }[] = [
   { value: 'green', label: 'Xanh lá' },
-  { value: 'amber', label: 'Vàng cam' },
   { value: 'blue', label: 'Xanh dương' },
+  { value: 'amber', label: 'Vàng cam' },
   { value: 'rose', label: 'Hồng đỏ' },
 ]
 
@@ -121,7 +123,7 @@ function getCategoryErrorMessage(error: unknown): string {
       case 'NOT_FOUND':
         return 'Không tìm thấy danh mục.'
       case 'CONFLICT':
-        return 'Danh mục đã tồn tại hoặc trùng mã danh mục.'
+        return 'Danh mục đang được dùng trong giao dịch hoặc đã tồn tại.'
       case 'NETWORK_ERROR':
         return 'Không thể kết nối đến máy chủ. Vui lòng thử lại.'
       default:
@@ -131,29 +133,39 @@ function getCategoryErrorMessage(error: unknown): string {
   return 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.'
 }
 
-function parseSortOrder(raw: string): number | null | undefined {
-  const trimmed = raw.trim()
-  if (!trimmed) return undefined
-  if (!/^\d+$/.test(trimmed)) return null
-  const value = Number(trimmed)
-  if (!Number.isInteger(value) || value < 0 || value > 10000) return null
-  return value
+function EmptyCategoriesIllustration() {
+  const { resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  const stroke = isDark ? '#525866' : '#B8C0CC'
+  const fill = isDark ? '#1D2026' : '#F6F8FA'
+  const line = isDark ? '#383E4A' : '#DCE2EA'
+
+  return (
+    <Svg width={84} height={72} viewBox="0 0 84 72" aria-hidden>
+      <Rect x="16" y="14" width="52" height="44" rx="12" fill={fill} stroke={stroke} strokeWidth="1.8" />
+      <Circle cx="30" cy="30" r="5" fill="none" stroke={stroke} strokeWidth="1.8" />
+      <Path d="M40 28 H58 M40 34 H52" stroke={line} strokeWidth="2.2" strokeLinecap="round" />
+      <Circle cx="30" cy="45" r="5" fill="none" stroke={stroke} strokeWidth="1.8" />
+      <Path d="M40 43 H56 M40 49 H49" stroke={line} strokeWidth="2.2" strokeLinecap="round" />
+    </Svg>
+  )
 }
 
 export function CategoriesPanel({
   categories,
   onChanged,
+  createNonce = 0,
 }: {
   categories: Category[]
   onChanged: () => Promise<void> | void
+  createNonce?: number
 }) {
-  const { colors, themeStyle } = useTheme()
+  const { colors, themeStyle, resolvedTheme } = useTheme()
   const { wide } = useWindowLayout()
-  const { height } = useWindowDimensions()
+  const { height: winHeight } = useWindowDimensions()
   const { showToast } = useToast()
 
-  const isWeb = Platform.OS === 'web'
-  const [managerOpen, setManagerOpen] = useState(false)
+  const prevCreateNonceRef = useRef(createNonce)
   const [draftCategories, setDraftCategories] = useState<Category[]>(categories)
   const [savingOrder, setSavingOrder] = useState(false)
   const [activeTab, setActiveTab] = useState<CategoryType>('EXPENSE')
@@ -166,7 +178,6 @@ export function CategoriesPanel({
   const [type, setType] = useState<CategoryType>('EXPENSE')
   const [icon, setIcon] = useState<CategoryIcon>('Tag')
   const [color, setColor] = useState<CategoryColor>('green')
-  const [sortOrderText, setSortOrderText] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -174,10 +185,16 @@ export function CategoriesPanel({
 
   useEffect(() => {
     setDraftCategories(categories)
-    if (managerOpen) {
-      setActionError(null)
+    setActionError(null)
+  }, [categories])
+
+  useEffect(() => {
+    if (createNonce > prevCreateNonceRef.current) {
+      prevCreateNonceRef.current = createNonce
+      setEditingCategory(null)
+      setFormOpen(true)
     }
-  }, [categories, managerOpen])
+  }, [createNonce])
 
   useEffect(() => {
     if (!formOpen) return
@@ -186,13 +203,11 @@ export function CategoriesPanel({
       setType(editingCategory.type)
       setIcon(normalizeCategoryIcon(editingCategory.icon))
       setColor(editingCategory.color)
-      setSortOrderText(String(editingCategory.sortOrder))
     } else {
       setName('')
       setType(activeTab)
       setIcon('Tag')
-      setColor('green')
-      setSortOrderText('')
+      setColor(activeTab === 'EXPENSE' ? 'rose' : 'green')
     }
     setFormError(null)
     setSubmitting(false)
@@ -203,24 +218,6 @@ export function CategoriesPanel({
     setDeleteError(null)
     setDeleting(false)
   }, [deletingCategory])
-
-  function handleOpenManager() {
-    setDraftCategories(categories)
-    setActionError(null)
-    setManagerOpen(true)
-  }
-
-  function handleCloseManager() {
-    if (savingOrder) return
-    setDraftCategories(categories)
-    setActionError(null)
-    setManagerOpen(false)
-  }
-
-  function openCreateDialog() {
-    setEditingCategory(null)
-    setFormOpen(true)
-  }
 
   function openEditDialog(category: Category) {
     if (category.isSystem) return
@@ -233,6 +230,12 @@ export function CategoriesPanel({
     setDraftCategories((prev) => moveCustomCategoryInDraft(prev, activeTab, categoryId, direction))
   }
 
+  function handleResetOrder() {
+    if (savingOrder) return
+    setDraftCategories(categories)
+    setActionError(null)
+  }
+
   async function handleSaveOrder() {
     if (!hasUnsavedOrder || savingOrder) return
     setActionError(null)
@@ -243,7 +246,6 @@ export function CategoriesPanel({
       }
       await onChanged()
       showToast({ tone: 'info', title: 'Đã lưu thứ tự danh mục' })
-      setManagerOpen(false)
     } catch (err) {
       const message = getCategoryErrorMessage(err)
       setActionError(message)
@@ -263,11 +265,6 @@ export function CategoriesPanel({
       setFormError('Tên danh mục tối đa 80 ký tự.')
       return
     }
-    const parsedSortOrder = parseSortOrder(sortOrderText)
-    if (parsedSortOrder === null) {
-      setFormError('Thứ tự hiển thị phải là số nguyên từ 0 đến 10000.')
-      return
-    }
 
     setFormError(null)
     setSubmitting(true)
@@ -278,7 +275,6 @@ export function CategoriesPanel({
           type,
           icon,
           color,
-          ...(parsedSortOrder !== undefined ? { sortOrder: parsedSortOrder } : {}),
         })
       } else {
         await createCategory({
@@ -286,13 +282,14 @@ export function CategoriesPanel({
           type,
           icon,
           color,
-          ...(parsedSortOrder !== undefined ? { sortOrder: parsedSortOrder } : {}),
         })
       }
       await onChanged()
       showToast({
         tone: editingCategory ? 'info' : 'success',
-        title: editingCategory ? `Đã cập nhật danh mục ${trimmedName}` : `Đã thêm danh mục ${trimmedName}`,
+        title: editingCategory
+          ? `Đã cập nhật danh mục ${trimmedName}`
+          : `Đã thêm danh mục ${trimmedName}`,
       })
       setFormOpen(false)
     } catch (err) {
@@ -326,409 +323,469 @@ export function CategoriesPanel({
   const activeCategories = activeTab === 'EXPENSE' ? expenseCategories : incomeCategories
   const customInTab = activeCategories.filter((category) => !category.isSystem)
 
-  const triggerRadius = Platform.OS === 'android' ? 'rounded-[20px]' : 'rounded-[18px]'
   const formTitle = editingCategory ? 'Chỉnh sửa danh mục' : 'Thêm danh mục'
-
-  const categoryFormContent = (
-    <View className="gap-4">
-      <View className="gap-1.5">
-        <AppText className="text-sm font-semibold">Tên danh mục</AppText>
-        <Input
-          testID="input-category-name"
-          value={name}
-          onChangeText={setName}
-          placeholder="Ví dụ: Cà phê sáng, Thưởng dự án..."
-          maxLength={80}
-          editable={!submitting}
-        />
-      </View>
-
-      <View className="gap-1.5">
-        <AppText className="text-sm font-semibold">Loại danh mục</AppText>
-        <SegmentedControl
-          testID="select-category-type"
-          value={type}
-          onChange={(next) => {
-            if (!submitting) setType(next)
-          }}
-          options={[
-            { value: 'EXPENSE', label: 'Chi tiêu', tone: 'danger' },
-            { value: 'INCOME', label: 'Thu nhập', tone: 'primary' },
-          ]}
-        />
-      </View>
-
-      <View className="gap-1.5">
-        <AppText className="text-sm font-semibold">Màu sắc</AppText>
-        <View testID="select-category-color" className="-mx-1 flex-row flex-wrap">
-          {CATEGORY_COLOR_OPTIONS.map((option) => {
-            const selected = color === option.value
-            const tileBg = colors[`${option.value}-tile`]
-            const tileInk = colors[`${option.value}-ink`]
-            return (
-              <View key={option.value} className={`${wide ? 'w-1/4' : 'w-1/2'} px-1 pb-2`}>
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityLabel={option.label}
-                  aria-checked={selected}
-                  accessibilityState={{ selected, disabled: submitting }}
-                  disabled={submitting}
-                  onPress={() => setColor(option.value)}
-                  className="min-h-11 items-center justify-center rounded-xl border-2 px-2 py-2 active:opacity-80"
-                  style={{
-                    backgroundColor: tileBg,
-                    borderColor: selected ? tileInk : 'transparent',
-                  }}
-                >
-                  <AppText className="text-xs font-bold" style={{ color: tileInk }} numberOfLines={1}>
-                    {option.label}
-                  </AppText>
-                </Pressable>
-              </View>
-            )
-          })}
-        </View>
-      </View>
-
-      <View className="gap-1.5">
-        <AppText className="text-sm font-semibold">Biểu tượng</AppText>
-        <View testID="select-category-icon" className="-mx-1 flex-row flex-wrap">
-          {CATEGORY_ICON_OPTIONS.map((option) => {
-            const IconComp = CATEGORY_ICON_MAP[option.value]
-            const selected = icon === option.value
-            return (
-              <View key={option.value} className="w-1/4 px-1 pb-2">
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityLabel={option.label}
-                  aria-checked={selected}
-                  accessibilityState={{ selected, disabled: submitting }}
-                  disabled={submitting}
-                  onPress={() => setIcon(option.value)}
-                  className={`min-h-11 items-center justify-center rounded-xl border active:opacity-80 ${
-                    selected
-                      ? 'border-primary bg-nav-selected'
-                      : 'border-border bg-input hover:bg-muted'
-                  }`}
-                >
-                  <IconComp
-                    size={18}
-                    color={selected ? colors['nav-ink'] : colors['muted-foreground']}
-                    aria-hidden
-                  />
-                </Pressable>
-              </View>
-            )
-          })}
-        </View>
-      </View>
-
-      <View className="gap-1.5">
-        <AppText className="text-sm font-semibold">Thứ tự hiển thị</AppText>
-        <Input
-          testID="input-category-sort-order"
-          value={sortOrderText}
-          onChangeText={setSortOrderText}
-          placeholder="Để trống để tự động xếp cuối"
-          keyboardType="numeric"
-          editable={!submitting}
-        />
-      </View>
-
-      {formError && (
-        <View className="rounded-xl bg-rose-tile px-3 py-2.5">
-          <AppText tone="danger" className="text-sm font-medium">{formError}</AppText>
-        </View>
-      )}
-
-      <View className="flex-row justify-end gap-2 pt-1">
-        <Button label="Hủy" variant="outline" onPress={() => setFormOpen(false)} disabled={submitting} />
-        <Button
-          testID="btn-submit-category"
-          label={submitting ? 'Đang lưu...' : editingCategory ? 'Lưu danh mục' : 'Tạo danh mục'}
-          variant={editingCategory ? 'edit' : 'primary'}
-          onPress={() => void handleSubmitForm()}
-          disabled={submitting}
-        />
-      </View>
-    </View>
-  )
+  const submitLabel = submitting
+    ? 'Đang lưu...'
+    : editingCategory
+      ? 'Lưu thay đổi'
+      : 'Tạo danh mục'
+  const PreviewIcon = CATEGORY_ICON_MAP[icon]
+  const swatchCheckColor = resolvedTheme === 'dark' ? '#000000' : '#ffffff'
 
   return (
     <View testID="categories-panel" className="gap-3.5">
-      <PanelHeading
-        title="Danh mục thu chi"
-        badge={<StatusBadge label={`${categories.length} danh mục`} />}
-      />
-
-      <Pressable
-        testID="btn-open-categories-modal"
-        accessibilityRole="button"
-        accessibilityLabel="Quản lý danh mục"
-        onPress={handleOpenManager}
-        className={`${wide ? 'w-full max-w-[300px]' : 'w-full'} ${triggerRadius} min-h-[68px] flex-row items-center justify-between gap-3 border border-border bg-card px-4 py-3.5 hover:border-primary/50 active:opacity-80`}
-      >
-        <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <View
-            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary"
-            aria-hidden
-          >
-            <List size={18} color={colors['primary-foreground']} />
+      <Card className="min-w-0 overflow-hidden">
+        <View className="flex-row flex-wrap items-center justify-between gap-2.5 p-3.5 md:p-4">
+          <View className={wide ? 'w-[300px]' : 'w-full'}>
+            <SegmentedControl
+              testID="categories-type-tabs"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: 'EXPENSE', label: `Chi tiêu (${expenseCategories.length})`, tone: 'danger' },
+                { value: 'INCOME', label: `Thu nhập (${incomeCategories.length})`, tone: 'primary' },
+              ]}
+            />
           </View>
-          <View className="min-w-0 flex-1 gap-0.5">
-            <AppText className="text-sm font-bold" numberOfLines={1}>
-              Quản lý danh mục
-            </AppText>
-            <MutedText className="text-xs tabular-nums">
-              ({categories.length} danh mục)
-            </MutedText>
-          </View>
-        </View>
-        <ChevronRight size={18} color={colors['muted-foreground']} aria-hidden />
-      </Pressable>
 
-      <Modal
-        transparent
-        visible={managerOpen}
-        aria-label="Quản lý danh mục thu chi"
-        onRequestClose={handleCloseManager}
-        animationType={isWeb ? 'fade' : 'slide'}
-      >
-        <View
-          className={isWeb ? 'flex-1 items-center justify-center px-3 sm:px-4' : 'flex-1 justify-end'}
-          style={themeStyle}
-        >
-          <Pressable
-            className="absolute inset-0 bg-black/45"
-            onPress={handleCloseManager}
-            accessible={false}
-            focusable={false}
-            aria-hidden
-          />
-          <View
-            testID="categories-manager-modal"
-            className={
-              isWeb
-                ? 'w-full max-w-[560px] rounded-[24px] border border-border bg-card p-4 sm:p-5'
-                : 'w-full rounded-t-[28px] border-x border-t border-border bg-card px-4 pb-5 pt-3'
-            }
-            style={{ maxHeight: height * (isWeb ? 0.86 : 0.88) }}
-          >
-            {!isWeb ? (
-              <View className="mb-2.5 items-center" aria-hidden>
-                <View className="h-1 w-10 rounded-full bg-border" />
-              </View>
-            ) : null}
-
-            <View className="mb-3 shrink-0 flex-row items-start justify-between gap-2 border-b border-divider pb-3">
-              <View className="min-w-0 flex-1 gap-1.5">
-                <AppText accessibilityRole="header" aria-level={2} className="text-lg font-extrabold">
-                  Quản lý danh mục thu chi
-                </AppText>
-                <StatusBadge label={`${draftCategories.length} danh mục`} tone="neutral" />
-              </View>
-              <Pressable
-                testID="btn-close-categories-modal-x"
-                accessibilityRole="button"
-                accessibilityLabel="Đóng"
-                disabled={savingOrder}
-                onPress={handleCloseManager}
-                className={`${isWeb ? 'min-h-11 w-11' : 'min-h-12 w-12'} shrink-0 items-center justify-center rounded-full hover:bg-muted active:opacity-75`}
-              >
-                <X size={18} color={colors.foreground} aria-hidden />
-              </Pressable>
-            </View>
-
-            <View className={`mb-3 shrink-0 ${wide ? 'flex-row items-center justify-between gap-3' : 'gap-2.5'}`}>
-              <View className={wide ? 'min-w-0 flex-1' : 'w-full'}>
-                <SegmentedControl
-                  testID="categories-type-tabs"
-                  value={activeTab}
-                  onChange={setActiveTab}
-                  options={[
-                    { value: 'EXPENSE', label: `Chi tiêu (${expenseCategories.length})`, tone: 'danger' },
-                    { value: 'INCOME', label: `Thu nhập (${incomeCategories.length})`, tone: 'primary' },
-                  ]}
-                />
-              </View>
+          {hasUnsavedOrder ? (
+            <View className="flex-row items-center gap-2">
               <Button
-                testID="btn-add-category"
-                label="Thêm danh mục"
-                icon={Plus}
-                variant="primary"
-                size={wide ? 'sm' : 'md'}
-                className={wide ? 'shrink-0' : 'w-full'}
-                onPress={openCreateDialog}
-              />
-            </View>
-
-            {actionError ? (
-              <View className="mb-3 shrink-0 rounded-xl bg-rose-tile px-3 py-2.5">
-                <AppText tone="danger" className="text-sm font-medium">{actionError}</AppText>
-              </View>
-            ) : null}
-
-            <AppScrollView
-              testID="categories-modal-list"
-              className="min-h-0 shrink"
-              keyboardShouldPersistTaps="handled"
-            >
-              {activeCategories.length === 0 ? (
-                <View className="rounded-2xl border border-border bg-card p-5">
-                  <MutedText className="text-sm">Chưa có danh mục nào trong nhóm này.</MutedText>
-                </View>
-              ) : (
-                <View className="overflow-hidden rounded-2xl border border-border bg-card">
-                  {activeCategories.map((category, index) => {
-                    const IconComponent = resolveCategoryIcon(category.icon)
-                    const isLast = index === activeCategories.length - 1
-                    const customIndex = category.isSystem
-                      ? -1
-                      : customInTab.findIndex((item) => item.id === category.id)
-                    const canMoveUp = customIndex > 0
-                    const canMoveDown = customIndex >= 0 && customIndex < customInTab.length - 1
-
-                    const customActions = !category.isSystem ? (
-                      <View
-                        className={
-                          wide
-                            ? 'shrink-0 flex-row items-center gap-1.5'
-                            : 'flex-row items-center justify-end gap-2 pt-2'
-                        }
-                      >
-                        <Button
-                          testID={`btn-move-up-category-${category.id}`}
-                          label="Lên"
-                          icon={ArrowUp}
-                          iconOnly
-                          size={wide ? 'sm' : 'md'}
-                          variant="outline"
-                          className={`${!wide ? 'min-h-11' : ''} ${savingOrder || !canMoveUp ? 'opacity-40' : ''}`}
-                          disabled={savingOrder || !canMoveUp}
-                          onPress={() => handleMoveDraft(category.id, -1)}
-                        />
-                        <Button
-                          testID={`btn-move-down-category-${category.id}`}
-                          label="Xuống"
-                          icon={ArrowDown}
-                          iconOnly
-                          size={wide ? 'sm' : 'md'}
-                          variant="outline"
-                          className={`${!wide ? 'min-h-11' : ''} ${savingOrder || !canMoveDown ? 'opacity-40' : ''}`}
-                          disabled={savingOrder || !canMoveDown}
-                          onPress={() => handleMoveDraft(category.id, 1)}
-                        />
-                        <Button
-                          testID={`btn-edit-category-${category.id}`}
-                          label="Sửa"
-                          icon={Pencil}
-                          iconOnly
-                          size={wide ? 'sm' : 'md'}
-                          variant="edit"
-                          className={!wide ? 'min-h-11' : ''}
-                          disabled={savingOrder}
-                          onPress={() => openEditDialog(category)}
-                        />
-                        <Button
-                          testID={`btn-delete-category-${category.id}`}
-                          label="Xóa"
-                          icon={Trash2}
-                          iconOnly
-                          size={wide ? 'sm' : 'md'}
-                          variant="danger"
-                          className={!wide ? 'min-h-11' : ''}
-                          disabled={savingOrder}
-                          onPress={() => setDeletingCategory(category)}
-                        />
-                      </View>
-                    ) : null
-
-                    return (
-                      <View
-                        key={category.id}
-                        testID={`category-row-${category.id}`}
-                        className={`px-3.5 py-3 ${isLast ? '' : 'border-b border-divider'}`}
-                      >
-                        <View className="flex-row items-center justify-between gap-2.5">
-                          <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                            <IconTile icon={IconComponent} tone={category.color} />
-                            <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-2">
-                              <AppText className="shrink text-sm font-bold" numberOfLines={1}>
-                                {category.name}
-                              </AppText>
-                              {category.isSystem ? (
-                                <View testID={`category-system-badge-${category.id}`}>
-                                  <StatusBadge label="Mặc định" tone="green" />
-                                </View>
-                              ) : (
-                                <View testID={`category-custom-badge-${category.id}`}>
-                                  <StatusBadge label="Tự tạo" tone="neutral" />
-                                </View>
-                              )}
-                            </View>
-                          </View>
-
-                          {category.isSystem ? (
-                            <View
-                              accessibilityLabel="Danh mục mặc định hệ thống"
-                              aria-label="Danh mục mặc định hệ thống"
-                              className="h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted"
-                            >
-                              <Lock size={15} color={colors['muted-foreground']} aria-hidden />
-                            </View>
-                          ) : wide ? (
-                            customActions
-                          ) : null}
-                        </View>
-
-                        {!category.isSystem && !wide ? customActions : null}
-                      </View>
-                    )
-                  })}
-                </View>
-              )}
-            </AppScrollView>
-
-            <View className="mt-3 shrink-0 flex-row items-center justify-end gap-2 border-t border-divider pt-3">
-              <Button
-                testID="btn-close-categories-modal"
-                label="Đóng"
-                variant="outline"
-                size={wide ? 'sm' : 'md'}
+                label="Đặt lại"
+                icon={RotateCcw}
+                variant="ghost"
+                size="sm"
                 disabled={savingOrder}
-                onPress={handleCloseManager}
+                onPress={handleResetOrder}
               />
               <Button
                 testID="btn-save-categories-order"
-                label={savingOrder ? 'Đang lưu...' : 'Lưu thay đổi'}
+                label={savingOrder ? 'Đang lưu...' : 'Lưu thứ tự'}
                 variant="primary"
-                size={wide ? 'sm' : 'md'}
-                className={!hasUnsavedOrder || savingOrder ? 'opacity-50' : ''}
-                disabled={!hasUnsavedOrder || savingOrder}
+                size="sm"
+                disabled={savingOrder}
                 onPress={() => void handleSaveOrder()}
               />
             </View>
-          </View>
+          ) : null}
         </View>
-      </Modal>
 
-      {isWeb ? (
-        <Dialog
-          title={formTitle}
-          open={formOpen}
-          onClose={() => setFormOpen(false)}
+        {actionError ? (
+          <View className="border-t border-divider bg-rose-tile/60 px-4 py-2.5">
+            <AppText tone="danger" className="text-xs font-medium">
+              {actionError}
+            </AppText>
+          </View>
+        ) : null}
+
+        {activeCategories.length === 0 ? (
+          <View className="items-center justify-center gap-2 border-t border-divider px-6 py-12">
+            <EmptyCategoriesIllustration />
+            <AppText className="mt-1 text-center text-sm font-bold">
+              Chưa có danh mục nào trong nhóm này
+            </AppText>
+            <MutedText className="text-center text-xs">
+              Bấm &ldquo;Thêm danh mục&rdquo; ở góc trên để tạo danh mục mới
+            </MutedText>
+          </View>
+        ) : (
+          <View testID="categories-list" className="border-t border-divider">
+            {activeCategories.map((category, index) => {
+              const IconComponent = resolveCategoryIcon(category.icon)
+              const customIndex = category.isSystem
+                ? -1
+                : customInTab.findIndex((item) => item.id === category.id)
+              const canMoveUp = customIndex > 0
+              const canMoveDown = customIndex >= 0 && customIndex < customInTab.length - 1
+              const tileBg = colors[`${category.color}-tile`]
+              const tileInk = colors[`${category.color}-ink`]
+
+              return (
+                <View
+                  key={category.id}
+                  testID={`category-row-${category.id}`}
+                  className={`min-h-[60px] flex-row items-center justify-between gap-2.5 px-4 py-3 ${
+                    index > 0 ? 'border-t border-divider' : ''
+                  }`}
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                    <View
+                      className="h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: tileBg }}
+                      aria-hidden
+                    >
+                      <IconComponent size={16} color={tileInk} strokeWidth={2} />
+                    </View>
+                    <View className="min-w-0 flex-1">
+                      <AppText className="text-sm font-semibold" numberOfLines={1}>
+                        {category.name}
+                      </AppText>
+                      {category.isSystem ? (
+                        <MutedText testID={`category-system-badge-${category.id}`} className="text-xs">
+                          Mặc định hệ thống
+                        </MutedText>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  {category.isSystem ? (
+                    <View
+                      accessibilityLabel="Danh mục mặc định hệ thống"
+                      aria-label="Danh mục mặc định hệ thống"
+                      className="h-8 w-8 shrink-0 items-center justify-center rounded-full bg-input/70"
+                    >
+                      <Lock size={14} color={colors['muted-foreground']} aria-hidden />
+                    </View>
+                  ) : (
+                    <View className="shrink-0 flex-row items-center gap-1">
+                      <Button
+                        testID={`btn-move-up-category-${category.id}`}
+                        label="Lên"
+                        icon={ArrowUp}
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        className={savingOrder || !canMoveUp ? 'opacity-30' : ''}
+                        disabled={savingOrder || !canMoveUp}
+                        onPress={() => handleMoveDraft(category.id, -1)}
+                      />
+                      <Button
+                        testID={`btn-move-down-category-${category.id}`}
+                        label="Xuống"
+                        icon={ArrowDown}
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        className={savingOrder || !canMoveDown ? 'opacity-30' : ''}
+                        disabled={savingOrder || !canMoveDown}
+                        onPress={() => handleMoveDraft(category.id, 1)}
+                      />
+                      <Button
+                        testID={`btn-edit-category-${category.id}`}
+                        label="Sửa"
+                        icon={Pencil}
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        disabled={savingOrder}
+                        onPress={() => openEditDialog(category)}
+                      />
+                      <Button
+                        testID={`btn-delete-category-${category.id}`}
+                        label="Xóa"
+                        icon={Trash2}
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        disabled={savingOrder}
+                        onPress={() => setDeletingCategory(category)}
+                      />
+                    </View>
+                  )}
+                </View>
+              )
+            })}
+          </View>
+        )}
+      </Card>
+
+      {formOpen ? (
+        <Modal
+          transparent
+          visible
+          aria-label={formTitle}
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setFormOpen(false)}
         >
-          {categoryFormContent}
-        </Dialog>
-      ) : (
-        <BottomSheet
-          title={formTitle}
-          open={formOpen}
-          onClose={() => setFormOpen(false)}
-        >
-          {categoryFormContent}
-        </BottomSheet>
-      )}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            className="flex-1 items-center justify-center px-3.5"
+            style={themeStyle}
+          >
+            <Pressable
+              className="absolute inset-0 bg-black/50"
+              onPress={() => setFormOpen(false)}
+              accessible={false}
+              focusable={false}
+              aria-hidden
+            />
+
+            <View
+              testID="category-form-popup"
+              className="w-full max-w-[440px] rounded-[24px] border border-border bg-card"
+              style={[
+                categoryStyles.popupCard,
+                { backgroundColor: colors.card, maxHeight: winHeight * 0.9 },
+              ]}
+            >
+              <View className="flex-row items-center justify-between border-b border-divider px-5 py-3.5">
+                <AppText
+                  accessibilityRole="header"
+                  aria-level={2}
+                  className="text-base font-extrabold"
+                >
+                  {formTitle}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng"
+                  onPress={() => setFormOpen(false)}
+                  className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-input hover:bg-muted active:opacity-75"
+                >
+                  <X size={17} color={colors.foreground} aria-hidden />
+                </Pressable>
+              </View>
+
+              <AppScrollView keyboardShouldPersistTaps="handled">
+                <View className="gap-4 p-5">
+                  <View
+                    className={`rounded-2xl bg-input/60 px-4 py-3.5 ${
+                      wide ? 'flex-row items-center justify-between gap-3' : 'gap-3'
+                    }`}
+                  >
+                    <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                      <View
+                        className="h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                        style={{ backgroundColor: colors[`${color}-tile`] }}
+                        aria-hidden
+                      >
+                        <PreviewIcon size={20} color={colors[`${color}-ink`]} strokeWidth={2.1} />
+                      </View>
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <AppText className="text-[15px] font-bold" numberOfLines={1}>
+                          {name.trim() || 'Tên danh mục mới'}
+                        </AppText>
+                        <MutedText className="text-xs" numberOfLines={1}>
+                          {type === 'EXPENSE' ? 'Danh mục chi tiêu' : 'Danh mục thu nhập'}
+                        </MutedText>
+                      </View>
+                    </View>
+
+                    <View
+                      testID="select-category-color"
+                      className={`shrink-0 flex-row items-center gap-2.5 ${
+                        wide ? '' : 'border-t border-divider pt-3'
+                      }`}
+                    >
+                      {!wide ? (
+                        <MutedText className="mr-auto text-[11px] font-bold tracking-wide">
+                          MÀU SẮC
+                        </MutedText>
+                      ) : null}
+                      {CATEGORY_COLOR_OPTIONS.map((option) => {
+                        const selected = color === option.value
+                        const swatchColor = colors[`${option.value}-ink`]
+                        return (
+                          <Pressable
+                            key={option.value}
+                            accessibilityRole="radio"
+                            accessibilityLabel={option.label}
+                            aria-checked={selected}
+                            accessibilityState={{ selected, disabled: submitting }}
+                            disabled={submitting}
+                            onPress={() => setColor(option.value)}
+                            className="h-8 w-8 items-center justify-center rounded-full active:opacity-80"
+                            style={{
+                              borderWidth: selected ? 2 : 0,
+                              borderColor: swatchColor,
+                              padding: selected ? 2 : 0,
+                            }}
+                          >
+                            <View
+                              className="h-full w-full items-center justify-center rounded-full"
+                              style={{ backgroundColor: swatchColor }}
+                            >
+                              {selected ? (
+                                <Check
+                                  size={13}
+                                  color={swatchCheckColor}
+                                  strokeWidth={3}
+                                  aria-hidden
+                                />
+                              ) : null}
+                            </View>
+                          </Pressable>
+                        )
+                      })}
+                    </View>
+                  </View>
+
+                  <View className="gap-2">
+                    <MutedText className="text-[11px] font-bold tracking-wide">
+                      LOẠI DANH MỤC
+                    </MutedText>
+                    <View
+                      testID="select-category-type"
+                      role="tablist"
+                      className="flex-row items-center rounded-2xl bg-input p-1"
+                    >
+                      {(
+                        [
+                          {
+                            value: 'EXPENSE',
+                            label: 'Chi tiêu',
+                            icon: ArrowDownRight,
+                            accentColor: colors.danger,
+                          },
+                          {
+                            value: 'INCOME',
+                            label: 'Thu nhập',
+                            icon: TrendingUp,
+                            accentColor: colors.primary,
+                          },
+                        ] as const
+                      ).map((tab) => {
+                        const active = type === tab.value
+                        const TabIcon = tab.icon
+                        return (
+                          <Pressable
+                            key={tab.value}
+                            accessibilityRole="tab"
+                            aria-selected={active}
+                            disabled={submitting}
+                            onPress={() => setType(tab.value)}
+                            className={`min-h-10 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 active:opacity-80 ${
+                              active ? 'bg-card' : ''
+                            }`}
+                            style={
+                              active
+                                ? {
+                                    elevation: 1,
+                                    shadowColor: '#000000',
+                                    shadowOpacity: 0.06,
+                                    shadowRadius: 4,
+                                    shadowOffset: { width: 0, height: 1 },
+                                  }
+                                : undefined
+                            }
+                          >
+                            <TabIcon
+                              size={15}
+                              color={active ? tab.accentColor : colors['muted-foreground']}
+                              strokeWidth={2.2}
+                              aria-hidden
+                            />
+                            <Text
+                              className={`text-xs ${active ? 'font-bold' : 'font-medium'}`}
+                              style={{
+                                color: active ? colors.foreground : colors['muted-foreground'],
+                              }}
+                            >
+                              {tab.label}
+                            </Text>
+                          </Pressable>
+                        )
+                      })}
+                    </View>
+                  </View>
+
+                  <View className="rounded-2xl border border-border bg-card px-4 py-3 focus-within:border-ring">
+                    <MutedText className="text-[11px] font-semibold">Tên danh mục</MutedText>
+                    <TextInput
+                      testID="input-category-name"
+                      accessibilityLabel="Tên danh mục"
+                      value={name}
+                      onChangeText={(next) => {
+                        setName(next)
+                        if (formError) setFormError(null)
+                      }}
+                      placeholder="VD: Cà phê sáng, Thưởng dự án"
+                      placeholderTextColor={colors['muted-foreground']}
+                      selectionColor={colors.ring}
+                      maxLength={80}
+                      editable={!submitting}
+                      autoFocus={Platform.OS === 'web'}
+                      className="py-1 text-[15px] font-semibold text-foreground web:outline-none"
+                      style={{ color: colors.foreground }}
+                    />
+                  </View>
+
+                  <View className="gap-2">
+                    <MutedText className="text-[11px] font-bold tracking-wide">
+                      BIỂU TƯỢNG
+                    </MutedText>
+                    <View
+                      testID="select-category-icon"
+                      className="rounded-2xl border border-border bg-card p-2"
+                    >
+                      <View className="-mx-1 flex-row flex-wrap">
+                        {CATEGORY_ICON_OPTIONS.map((option) => {
+                          const IconComp = CATEGORY_ICON_MAP[option.value]
+                          const selected = icon === option.value
+                          return (
+                            <View
+                              key={option.value}
+                              className="px-1 py-1"
+                              style={wide ? { width: '12.5%' } : { width: '25%' }}
+                            >
+                              <Pressable
+                                accessibilityRole="radio"
+                                accessibilityLabel={option.label}
+                                aria-checked={selected}
+                                accessibilityState={{ selected, disabled: submitting }}
+                                disabled={submitting}
+                                onPress={() => setIcon(option.value)}
+                                className="h-11 items-center justify-center rounded-xl active:opacity-80"
+                                style={
+                                  selected
+                                    ? {
+                                        backgroundColor: colors[`${color}-tile`],
+                                        borderWidth: 1.5,
+                                        borderColor: colors[`${color}-ink`],
+                                      }
+                                    : undefined
+                                }
+                              >
+                                <IconComp
+                                  size={19}
+                                  color={
+                                    selected
+                                      ? colors[`${color}-ink`]
+                                      : colors['muted-foreground']
+                                  }
+                                  strokeWidth={selected ? 2.2 : 1.8}
+                                  aria-hidden
+                                />
+                              </Pressable>
+                            </View>
+                          )
+                        })}
+                      </View>
+                    </View>
+                  </View>
+
+                  {formError ? (
+                    <AppText tone="danger" className="text-xs font-medium">
+                      {formError}
+                    </AppText>
+                  ) : null}
+
+                  <Pressable
+                    testID="btn-submit-category"
+                    accessibilityRole="button"
+                    accessibilityLabel={submitLabel}
+                    disabled={submitting}
+                    onPress={() => void handleSubmitForm()}
+                    className="min-h-[50px] w-full flex-row items-center justify-center rounded-2xl px-5 active:opacity-80"
+                    style={{
+                      backgroundColor: colors.primary,
+                      opacity: submitting ? 0.55 : 1,
+                    }}
+                  >
+                    <Text
+                      className="text-[15px] font-bold"
+                      style={{ color: colors['primary-foreground'] }}
+                    >
+                      {submitLabel}
+                    </Text>
+                  </Pressable>
+                </View>
+              </AppScrollView>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+      ) : null}
 
       <ConfirmDialog
         open={deletingCategory !== null}
@@ -748,3 +805,14 @@ export function CategoriesPanel({
     </View>
   )
 }
+
+const categoryStyles = StyleSheet.create({
+  popupCard: {
+    overflow: 'hidden',
+    elevation: 14,
+    shadowColor: '#000000',
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+})
