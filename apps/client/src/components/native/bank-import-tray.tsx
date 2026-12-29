@@ -21,6 +21,7 @@ import { ActivityIndicator, AppState, Platform, Pressable, View } from 'react-na
 import { BankBrandIcon } from '@/components/native/bank-brand-icon'
 import { DropdownSelect } from '@/components/native/transaction-form-dialog'
 import { useTheme } from '@/hooks/use-appearance'
+import { resolveNotificationAccountId } from '@/lib/bank-wallet-match'
 import { formatIsoDateTime, formatVnd } from '@/lib/format'
 import {
   checkNotificationAccessPermission,
@@ -93,12 +94,6 @@ export function BankImportTray({
     () => accounts.filter((account) => !account.isArchived && account.deletedAt === null),
     [accounts],
   )
-  const fallbackAccountId = useMemo(() => {
-    if (defaultAccountId && activeAccounts.some((account) => account.id === defaultAccountId)) {
-      return defaultAccountId
-    }
-    return activeAccounts[0]?.id ?? ''
-  }, [activeAccounts, defaultAccountId])
 
   const [items, setItems] = useState<NotificationImport[]>([])
   const [loading, setLoading] = useState(true)
@@ -178,10 +173,12 @@ export function BankImportTray({
   const getItemSelection = useCallback(
     (item: NotificationImport): ItemSelection => {
       const current = selections[item.id]
-      const validAccountId =
-        current?.accountId && activeAccounts.some((account) => account.id === current.accountId)
-          ? current.accountId
-          : fallbackAccountId
+      const validAccountId = resolveNotificationAccountId({
+        packageName: item.packageName,
+        manualAccountId: current?.accountId ?? null,
+        accounts,
+        defaultAccountId,
+      })
       const matchingCategories = categories.filter((category) => category.type === item.parsedType)
       const validCategoryId =
         current?.categoryId &&
@@ -191,7 +188,7 @@ export function BankImportTray({
           : NO_CATEGORY_VALUE
       return { accountId: validAccountId, categoryId: validCategoryId }
     },
-    [activeAccounts, categories, fallbackAccountId, selections],
+    [accounts, categories, defaultAccountId, selections],
   )
 
   const updateSelection = useCallback(
@@ -228,8 +225,11 @@ export function BankImportTray({
       if (!selection.accountId) {
         showToast({
           tone: 'warning',
-          title: 'Chưa có ví hoạt động',
-          message: 'Tạo ít nhất một ví trước khi ghi sổ.',
+          title: activeAccounts.length === 0 ? 'Chưa có ví hoạt động' : 'Chưa chọn ví',
+          message:
+            activeAccounts.length === 0
+              ? 'Tạo ít nhất một ví trước khi ghi sổ.'
+              : 'Chọn ví trước khi ghi sổ giao dịch này.',
         })
         return
       }
@@ -265,7 +265,7 @@ export function BankImportTray({
         if (mountedRef.current) setBusyId(null)
       }
     },
-    [getItemSelection, onConfirmed, showToast],
+    [activeAccounts.length, getItemSelection, onConfirmed, showToast],
   )
 
   const handleIgnore = useCallback(
@@ -465,6 +465,7 @@ export function BankImportTray({
                           value={selection.accountId}
                           options={accountOptions}
                           icon={Wallet}
+                          placeholder="Chọn ví"
                           disabled={isBusy}
                           compact
                           onChange={(accountId) =>
@@ -508,7 +509,7 @@ export function BankImportTray({
                       icon={Check}
                       variant="primary"
                       size="sm"
-                      disabled={isBusy || accountOptions.length === 0}
+                      disabled={isBusy || !selection.accountId}
                       className={buttonHeightClass}
                       onPress={() => void handleConfirm(item)}
                       testID={`bank-import-confirm-${item.id}`}

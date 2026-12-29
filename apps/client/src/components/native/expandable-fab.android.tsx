@@ -5,63 +5,54 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useTheme } from '@/hooks/use-appearance'
+import {
+  ANDROID_QUICK_ACTIONS,
+  computeAndroidNavGeometry,
+  type AndroidQuickActionId,
+} from '@/lib/android-nav-layout'
 import { AppText } from '@/ui/primitives'
 
-export const quickActions = [
-  {
-    id: 'receipt',
-    label: 'Chụp hóa đơn',
-    icon: ScanLine,
-    previewMessage: 'Tính năng chụp hóa đơn chưa được kết nối.',
-  },
-  {
-    id: 'record',
-    label: 'Ghi thu/chi',
-    icon: PencilLine,
-    previewMessage: 'Tính năng ghi thu/chi nhanh chưa được kết nối.',
-  },
-  {
-    id: 'camera',
-    label: 'Chụp ảnh nhanh',
-    icon: Camera,
-    previewMessage: 'Tính năng chụp ảnh nhanh chưa được kết nối.',
-  },
-] as const
+const actionIcons = {
+  record: PencilLine,
+  receipt: ScanLine,
+  camera: Camera,
+} as const
 
-export type QuickAction = typeof quickActions[number]['id']
+export const quickActions = ANDROID_QUICK_ACTIONS.map((action) => ({
+  ...action,
+  icon: actionIcons[action.id],
+}))
 
-const buttonSize = 54
-const sideActionRise = 80
-const centerActionRise = 126
-const sideInset = 16
-const gapBetweenActions = 10
+export type QuickAction = AndroidQuickActionId
 
-function animateAction(progress: number, distance: number, rise: number) {
+function animateVerticalAction(progress: number, index: number) {
   'worklet'
-  const angle = progress * Math.PI / 2
+  const start = index * 0.08
+  const span = 1 - start
+  const local = Math.max(0, Math.min(1, (progress - start) / span))
+  const riseOffset = 18 + index * 10
   return {
-    opacity: progress,
+    opacity: local,
     transform: [
-      { translateX: distance * Math.sin(angle) },
-      { translateY: -rise * (1 - Math.cos(angle)) },
-      { scale: 0.46 + 0.54 * progress },
+      { translateY: (1 - local) * riseOffset },
+      { scale: 0.92 + 0.08 * local },
     ],
   }
 }
 
-export function ExpandableFab({ isOpen, onOpenChange, onAction, centerFromBottom }: {
+export function ExpandableFab({ isOpen, onOpenChange, onAction }: {
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
   onAction: (action: QuickAction) => void
-  centerFromBottom: number
 }) {
-  const { colors } = useTheme()
+  const { colors, resolvedTheme } = useTheme()
   const { width } = useWindowDimensions()
   const { left, right } = useSafeAreaInsets()
-  const availableWidth = width - left - right
-  const actionWidth = Math.max(0, Math.min(112, (availableWidth - sideInset * 2 - gapBetweenActions * 2) / 3))
-  const actionDistance = actionWidth + gapBetweenActions
-  const buttonBottom = centerFromBottom - buttonSize / 2
+  const geometry = computeAndroidNavGeometry({
+    viewportWidth: width,
+    safeLeft: left,
+    safeRight: right,
+  })
   const progress = useSharedValue(0)
   const [keepMenuMounted, setKeepMenuMounted] = useState(false)
   const animationId = useRef(0)
@@ -74,7 +65,7 @@ export function ExpandableFab({ isOpen, onOpenChange, onAction, centerFromBottom
     const id = ++animationId.current
     if (isOpen) setKeepMenuMounted(true)
     progress.value = withTiming(Number(isOpen), {
-      duration: isOpen ? 240 : 190,
+      duration: isOpen ? 220 : 170,
       easing: isOpen ? Easing.out(Easing.cubic) : Easing.inOut(Easing.quad),
     }, (finished) => {
       if (finished && !isOpen) scheduleOnRN(finishClosing, id)
@@ -109,14 +100,17 @@ export function ExpandableFab({ isOpen, onOpenChange, onAction, centerFromBottom
     })
   }, [isOpen, onOpenChange])
 
-  const scrimMotion = useAnimatedStyle(() => ({ opacity: progress.value * 0.55 }))
+  const scrimMotion = useAnimatedStyle(() => ({ opacity: progress.value * 0.48 }))
   const iconMotion = useAnimatedStyle(() => ({ transform: [{ rotate: `${progress.value * 45}deg` }] }))
-  const actionMotion = {
-    receipt: useAnimatedStyle(() => animateAction(progress.value, -actionDistance, sideActionRise)),
-    record: useAnimatedStyle(() => animateAction(progress.value, 0, centerActionRise)),
-    camera: useAnimatedStyle(() => animateAction(progress.value, actionDistance, sideActionRise)),
+  const actionMotion: Record<QuickAction, ReturnType<typeof useAnimatedStyle>> = {
+    record: useAnimatedStyle(() => animateVerticalAction(progress.value, 0)),
+    receipt: useAnimatedStyle(() => animateVerticalAction(progress.value, 1)),
+    camera: useAnimatedStyle(() => animateVerticalAction(progress.value, 2)),
   }
   const isMenuVisible = isOpen || keepMenuMounted
+  const isDark = resolvedTheme === 'dark'
+  const fabRadius = geometry.fabSize / 2
+  const pillRadius = geometry.actionHeight / 2
 
   return (
     <View {...panHandlers} style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -130,12 +124,105 @@ export function ExpandableFab({ isOpen, onOpenChange, onAction, centerFromBottom
           aria-hidden
           onPress={() => onOpenChange(false)}
         >
-          <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimMotion]} pointerEvents="none" />
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: isDark ? '#000000' : '#08120c' },
+              scrimMotion,
+            ]}
+            pointerEvents="none"
+          />
         </Pressable>
       )}
 
-      <View style={[styles.centeredTrigger, { bottom: buttonBottom }]} pointerEvents="box-none">
-        <View style={[styles.triggerShadow, { backgroundColor: colors.fab }]}>
+      {isMenuVisible && quickActions.map(({ id, label, icon: Icon }, index) => {
+        const isPrimary = id === 'record'
+        return (
+          <Animated.View
+            key={id}
+            style={[
+              styles.actionContainer,
+              {
+                right: geometry.rightInset,
+                bottom: geometry.actionBottoms[index],
+                maxWidth: geometry.actionMaxWidth,
+              },
+              actionMotion[id],
+            ]}
+            pointerEvents={isOpen ? 'auto' : 'none'}
+            aria-hidden={!isOpen}
+          >
+            <View
+              style={[
+                styles.actionPillShadow,
+                {
+                  height: geometry.actionHeight,
+                  borderRadius: pillRadius,
+                  backgroundColor: colors['card-elevated'],
+                  borderColor: isPrimary ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                disabled={!isOpen}
+                focusable={isOpen}
+                pointerEvents={isOpen ? 'auto' : 'none'}
+                onPress={() => {
+                  onOpenChange(false)
+                  onAction(id)
+                }}
+                android_ripple={{ color: isDark ? '#ffffff1a' : '#00000014', borderless: false }}
+                className="h-full flex-row items-center gap-2.5 pl-4 pr-2 active:opacity-80"
+                style={[styles.actionButton, { borderRadius: pillRadius }]}
+              >
+                <AppText
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
+                  className={`shrink text-sm ${isPrimary ? 'font-bold' : 'font-semibold'}`}
+                >
+                  {label}
+                </AppText>
+                <View
+                  className="h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor: isPrimary ? colors.primary : colors['nav-selected'],
+                  }}
+                  aria-hidden
+                >
+                  <Icon
+                    size={16}
+                    strokeWidth={2.2}
+                    color={isPrimary ? colors['primary-foreground'] : colors['nav-ink']}
+                    aria-hidden
+                  />
+                </View>
+              </Pressable>
+            </View>
+          </Animated.View>
+        )
+      })}
+
+      <View
+        style={[
+          styles.triggerAnchor,
+          { right: geometry.rightInset, bottom: geometry.fabBottom },
+        ]}
+        pointerEvents="box-none"
+      >
+        <View
+          style={[
+            styles.triggerShadow,
+            {
+              width: geometry.fabSize,
+              height: geometry.fabSize,
+              borderRadius: fabRadius,
+              backgroundColor: colors.fab,
+              borderColor: isDark ? colors['primary-hover'] : colors.primary,
+            },
+          ]}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={isOpen ? 'Đóng thao tác nhanh' : 'Mở thao tác nhanh'}
@@ -143,74 +230,49 @@ export function ExpandableFab({ isOpen, onOpenChange, onAction, centerFromBottom
             onPress={() => onOpenChange(!isOpen)}
             android_ripple={{ color: '#00000024', borderless: false }}
             className="rounded-full active:opacity-90"
-            style={[styles.trigger, { backgroundColor: colors.fab }]}
+            style={[
+              styles.trigger,
+              {
+                width: geometry.fabSize,
+                height: geometry.fabSize,
+                borderRadius: fabRadius,
+                backgroundColor: colors.fab,
+              },
+            ]}
           >
             <Animated.View style={iconMotion}>
-              <Plus size={26} strokeWidth={2.6} color={colors['fab-ink']} aria-hidden />
+              <Plus size={25} strokeWidth={2.6} color={colors['fab-ink']} aria-hidden />
             </Animated.View>
           </Pressable>
         </View>
       </View>
-
-      {isMenuVisible && quickActions.map(({ id, label, icon: Icon }) => (
-        <Animated.View
-          key={id}
-          style={[
-            styles.action,
-            { width: actionWidth, marginLeft: -actionWidth / 2, bottom: buttonBottom },
-            actionMotion[id],
-          ]}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          aria-hidden={!isOpen}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            disabled={!isOpen}
-            focusable={isOpen}
-            pointerEvents={isOpen ? 'auto' : 'none'}
-            onPress={() => {
-              onOpenChange(false)
-              onAction(id)
-            }}
-            className="items-center justify-center gap-1.5 rounded-2xl border border-border bg-card-elevated px-2 py-2.5 active:opacity-75"
-            style={styles.actionButton}
-          >
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-nav-selected" aria-hidden>
-              <Icon size={19} color={colors['nav-ink']} aria-hidden />
-            </View>
-            <AppText className="text-center text-xs font-bold" numberOfLines={2}>
-              {label}
-            </AppText>
-          </Pressable>
-        </Animated.View>
-      ))}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: '#080f0b' },
-  centeredTrigger: {
+  triggerAnchor: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 1,
+    zIndex: 2,
   },
-  action: { position: 'absolute', left: '50%' },
-  actionButton: {
-    minHeight: 80,
-    elevation: 4,
+  actionContainer: {
+    position: 'absolute',
+    zIndex: 2,
+    alignItems: 'flex-end',
+  },
+  actionPillShadow: {
+    borderWidth: 1,
+    elevation: 6,
     shadowColor: '#000000',
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  actionButton: {
+    overflow: 'hidden',
   },
   triggerShadow: {
-    width: buttonSize,
-    height: buttonSize,
-    borderRadius: buttonSize / 2,
+    borderWidth: 1,
     elevation: 8,
     shadowColor: '#000000',
     shadowOpacity: 0.24,
@@ -218,9 +280,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   trigger: {
-    width: buttonSize,
-    height: buttonSize,
-    borderRadius: buttonSize / 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

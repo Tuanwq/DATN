@@ -36,24 +36,27 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react-native'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BankBrandIcon } from '@/components/native/bank-brand-icon'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
 import { useWindowLayout } from '@/hooks/use-window-layout'
 import { MASKED_VND } from '@/lib/accounts-view'
 import { formatIsoDateTime, formatVnd } from '@/lib/format'
+import { computeModalKeyboardLayout } from '@/lib/keyboard-avoidance'
 import { AccountsApiError, createAccount, deleteAccount, updateAccount } from '@/services/accounts-api'
 import { fetchTransactions } from '@/services/transactions-api'
 import { ConfirmDialog } from '@/ui/dialog'
@@ -850,8 +853,21 @@ export function AccountFormDialog({
 }) {
   const { colors, themeStyle } = useTheme()
   const { height: winHeight } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   const { showToast } = useToast()
   const isEdit = account !== null
+  const scrollRef = useRef<ScrollView>(null)
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lowerFieldFocusedRef = useRef(false)
+  const modalLayout = computeModalKeyboardLayout({
+    windowHeight: winHeight,
+    keyboardHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    maxHeightRatio: 0.9,
+    platform: Platform.OS,
+  })
   const [name, setName] = useState('')
   const [type, setType] = useState<AccountType>('BANK')
   const [reference, setReference] = useState('')
@@ -867,7 +883,27 @@ export function AccountFormDialog({
     setInitialBalanceText('')
     setError(null)
     setSubmitting(false)
+    lowerFieldFocusedRef.current = false
   }, [open, account])
+
+  function scheduleScrollToBottom() {
+    if (Platform.OS === 'web') return
+    if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true })
+    }, 120)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open || !modalLayout.isKeyboardVisible || !lowerFieldFocusedRef.current) return
+    scheduleScrollToBottom()
+  }, [open, modalLayout.isKeyboardVisible])
 
   function handleBalanceChange(raw: string) {
     setInitialBalanceText(formatGroupedSignedVnd(raw))
@@ -953,10 +989,15 @@ export function AccountFormDialog({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <View
         className="flex-1 items-center justify-center px-3.5"
-        style={themeStyle}
+        style={[
+          themeStyle,
+          {
+            paddingTop: modalLayout.paddingTop,
+            paddingBottom: modalLayout.paddingBottom,
+          },
+        ]}
       >
         <Pressable
           className="absolute inset-0 bg-black/50"
@@ -969,7 +1010,7 @@ export function AccountFormDialog({
         <View
           testID="account-form-popup"
           className="w-full max-w-[440px] rounded-[24px] border border-border bg-card"
-          style={[popupStyles.card, { backgroundColor: colors.card, maxHeight: winHeight * 0.9 }]}
+          style={[popupStyles.card, { backgroundColor: colors.card, maxHeight: modalLayout.cardMaxHeight }]}
         >
           <View className="flex-row items-center justify-between border-b border-divider px-5 py-3.5">
             <AppText accessibilityRole="header" aria-level={2} className="text-base font-extrabold">
@@ -985,7 +1026,7 @@ export function AccountFormDialog({
             </Pressable>
           </View>
 
-          <AppScrollView keyboardShouldPersistTaps="handled">
+          <AppScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">
             <View className="gap-4 p-5">
               {isEdit && account ? (
                 <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-input/60 px-4 py-3.5">
@@ -1171,6 +1212,13 @@ export function AccountFormDialog({
                         selectionColor={colors.ring}
                         maxLength={64}
                         editable={!submitting}
+                        onFocus={() => {
+                          lowerFieldFocusedRef.current = true
+                          scheduleScrollToBottom()
+                        }}
+                        onBlur={() => {
+                          lowerFieldFocusedRef.current = false
+                        }}
                         className="min-w-0 flex-1 py-0.5 text-sm text-foreground web:outline-none"
                         style={{ color: colors.foreground }}
                       />
@@ -1207,7 +1255,7 @@ export function AccountFormDialog({
             </View>
           </AppScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   )
 }
@@ -1225,7 +1273,17 @@ export function ReconcileAccountDialog({
 }) {
   const { colors, themeStyle } = useTheme()
   const { height: winHeight } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   const { showToast } = useToast()
+  const modalLayout = computeModalKeyboardLayout({
+    windowHeight: winHeight,
+    keyboardHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    maxHeightRatio: 0.88,
+    platform: Platform.OS,
+  })
   const [balanceText, setBalanceText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -1301,10 +1359,15 @@ export function ReconcileAccountDialog({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <View
         className="flex-1 items-center justify-center px-3.5"
-        style={themeStyle}
+        style={[
+          themeStyle,
+          {
+            paddingTop: modalLayout.paddingTop,
+            paddingBottom: modalLayout.paddingBottom,
+          },
+        ]}
       >
         <Pressable
           className="absolute inset-0 bg-black/50"
@@ -1317,7 +1380,7 @@ export function ReconcileAccountDialog({
         <View
           testID="reconcile-account-popup"
           className="w-full max-w-[420px] rounded-[24px] border border-border bg-card"
-          style={[popupStyles.card, { backgroundColor: colors.card, maxHeight: winHeight * 0.88 }]}
+          style={[popupStyles.card, { backgroundColor: colors.card, maxHeight: modalLayout.cardMaxHeight }]}
         >
           <View className="flex-row items-center justify-between border-b border-divider px-5 py-3.5">
             <View className="flex-row items-center gap-2">
@@ -1442,7 +1505,7 @@ export function ReconcileAccountDialog({
             </View>
           </AppScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   )
 }

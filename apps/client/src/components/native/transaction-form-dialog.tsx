@@ -38,7 +38,6 @@ import {
 } from 'lucide-react-native'
 import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -49,9 +48,12 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BankBrandIcon } from '@/components/native/bank-brand-icon'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
 import { formatVnd } from '@/lib/format'
+import { computeModalKeyboardLayout } from '@/lib/keyboard-avoidance'
 import { pickNativeDate, pickNativeTime } from '@/services/native-datetime-picker'
 import {
   TransactionsApiError,
@@ -549,8 +551,21 @@ export function TransactionFormDialog({
 }: TransactionFormDialogProps) {
   const { colors, themeStyle } = useTheme()
   const { height: winHeight } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   const { showToast } = useToast()
   const isEdit = transaction !== null
+  const scrollRef = useRef<ScrollView>(null)
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lowerFieldFocusedRef = useRef(false)
+  const modalLayout = computeModalKeyboardLayout({
+    windowHeight: winHeight,
+    keyboardHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    maxHeightRatio: 0.9,
+    platform: Platform.OS,
+  })
 
   const selectableAccounts = useMemo(() => {
     const active = accounts.filter((account) => !account.isArchived && account.deletedAt === null)
@@ -615,7 +630,32 @@ export function TransactionFormDialog({
     setFallbackPickerOpen(false)
     setError(null)
     setSubmitting(false)
+    lowerFieldFocusedRef.current = false
   }, [open, transaction, defaultSourceAccountId, selectableAccounts])
+
+  function scheduleScrollToBottom() {
+    if (Platform.OS === 'web') return
+    if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true })
+    }, 120)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open || !showNote || Platform.OS === 'web') return
+    scheduleScrollToBottom()
+  }, [open, showNote])
+
+  useEffect(() => {
+    if (!open || !modalLayout.isKeyboardVisible || !lowerFieldFocusedRef.current) return
+    scheduleScrollToBottom()
+  }, [open, modalLayout.isKeyboardVisible])
 
   const accountOptions = useMemo<DropdownOption<string>[]>(
     () =>
@@ -915,10 +955,15 @@ export function TransactionFormDialog({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <View
         className="flex-1 items-center justify-center px-3.5"
-        style={themeStyle}
+        style={[
+          themeStyle,
+          {
+            paddingTop: modalLayout.paddingTop,
+            paddingBottom: modalLayout.paddingBottom,
+          },
+        ]}
       >
         <Pressable
           className="absolute inset-0 bg-black/50"
@@ -931,7 +976,7 @@ export function TransactionFormDialog({
         <View
           testID="transaction-form-popup"
           className="w-full max-w-[440px] rounded-[28px] border border-border bg-card"
-          style={[popupStyles.popupCard, { maxHeight: winHeight * 0.9 }]}
+          style={[popupStyles.popupCard, { maxHeight: modalLayout.cardMaxHeight }]}
         >
           <View className="items-center pt-2.5" aria-hidden>
             <View className="h-1 w-10 rounded-full bg-border" />
@@ -984,7 +1029,7 @@ export function TransactionFormDialog({
             </Pressable>
           </View>
 
-          <AppScrollView keyboardShouldPersistTaps="handled">
+          <AppScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">
             <View className="gap-4 px-5 pb-5 pt-2">
               <View className="items-center gap-3 py-1">
                 <View className="w-full flex-row items-baseline justify-center gap-1.5">
@@ -1118,6 +1163,13 @@ export function TransactionFormDialog({
                     placeholderTextColor={colors['muted-foreground']}
                     maxLength={160}
                     editable={!submitting}
+                    onFocus={() => {
+                      lowerFieldFocusedRef.current = true
+                      scheduleScrollToBottom()
+                    }}
+                    onBlur={() => {
+                      lowerFieldFocusedRef.current = false
+                    }}
                     className="min-w-0 flex-1 py-2.5 text-sm text-foreground"
                     style={{ color: colors.foreground }}
                   />
@@ -1197,6 +1249,13 @@ export function TransactionFormDialog({
                     placeholder="Nhập ghi chú thêm..."
                     maxLength={2000}
                     editable={!submitting}
+                    onFocus={() => {
+                      lowerFieldFocusedRef.current = true
+                      scheduleScrollToBottom()
+                    }}
+                    onBlur={() => {
+                      lowerFieldFocusedRef.current = false
+                    }}
                   />
                 ) : null}
               </View>
@@ -1244,7 +1303,7 @@ export function TransactionFormDialog({
           onClose={() => setFallbackPickerOpen(false)}
           onConfirm={(next) => setOccurredAt(next)}
         />
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   )
 }

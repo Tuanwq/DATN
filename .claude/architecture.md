@@ -1,11 +1,11 @@
-# Architecture (`E:/DATN/DATN-module-3`)
+# Architecture (`E:/DATN/DATN`)
 
 Current state only — contracts that code and checks rely on. Section headings are area tags used in `history.md`.
 
 ## workspace
 - Monorepo managed by `pnpm@11.10.0` (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `nodeLinker: hoisted`).
 - Root `package.json` scripts delegate only to `apps/client` (`so-tien-frontend`); `@so-tien/api` and `@so-tien/shared` run via `pnpm --filter`.
-- Worktree `E:/DATN/DATN-module-3` is on branch `feature/module-3-giao-dich`. Local PostgreSQL Docker container `sotien-postgres` (`sotien_pgdata`) listens on `127.0.0.1:15432` (outside Windows Hyper-V excluded port range `55381-55480`).
+- Main repo `E:/DATN/DATN` is on branch `main`. Local PostgreSQL Docker container `sotien-postgres` (`sotien_pgdata`) listens on `127.0.0.1:15432` (outside Windows Hyper-V excluded port range `55381-55480`).
 
 ## shared-contracts
 - Package `@so-tien/shared` (`packages/shared`) is ESM and exposes subpath exports only (`./auth`, `./profile`, `./accounts`, `./categories`, `./transactions`, `./notification-imports`) — no root `index.ts`.
@@ -37,9 +37,12 @@ Current state only — contracts that code and checks rely on. Section headings 
 - `apps/client/app.json` configures Android package `vn.sotien.app` with plugins `["expo-router", "expo-secure-store", "./plugins/with-bank-notification-listener", "./plugins/with-native-datetime-picker"]`.
 - API clients (`accounts-api.ts`, `categories-api.ts`, `transactions-api.ts`, `notification-imports-api.ts`) read `EXPO_PUBLIC_WEB_API_URL` (web cookie) or `EXPO_PUBLIC_ANDROID_API_URL` (Android Bearer), enforce a `15_000` ms timeout, and validate with `@so-tien/shared` Zod schemas. `transactions-api.ts` also exposes `subscribeTransactionsChanged` so global FAB quick-entry refreshes `screens/transactions.tsx`.
 - `app/(internal)/_layout.tsx` starts the Android bank notification listener safely (`startBankNotificationListener`, no-op on Web) and wraps routes in `FinanceProvider` (still mock-backed for `dashboard`, `budgets`, `statistics`, `forecast`) and `PersonalProfileProvider`.
-- Android `AppShell` (`app-shell.android.tsx`) preserves the 4-tab floating dock and center `#1ed760` FAB; tapping FAB `Ghi thu/chi` opens `TransactionFormDialog` directly as a centered pop-up over the active screen.
-- Module 03 client components:
-  - Pure-TS SHA-256 (`src/lib/sha256.ts`, zero imports) and pure-TS 4-app bank parser (`src/services/bank-notification-parser.ts`, zero RN imports, tested via `apps/client/test/bank-notification-parser.test.mjs`) for BIDV, VietinBank, Techcombank, MoMo.
-  - `BankImportTray` (`src/components/native/bank-import-tray.tsx`): mounted at the top of `screens/transactions.tsx`, collapses silently when empty (or shows a 1-line Android permission strip when ungranted), and confirms/ignores `PENDING` items safely on Android & Web.
-  - `TransactionFormDialog`, `DropdownSelect` (true floating `Modal` dropdown via `measureInWindow`), `DeleteTransactionDialog`, `BankBrandIcon`, and `TransactionDetailPopup`: centered anti-slop pop-ups using native Android OS `DatePickerDialog` & `TimePickerDialog` (`NativeDateTimePickerModule`) and Web `<input type="date|time">`.
-  - `screens/transactions.tsx`: live API ledger with unified compact filter bar (`Mọi thời gian`, `Mọi ví` with bank logos, `Mọi danh mục`), date-grouped rows, centered SVG empty state, cursor `Tải thêm`, and centered detail pop-up; leaves `components/native/transaction-list.tsx` and mock screens untouched.
+- Android `AppShell` (`app-shell.android.tsx`) and `ExpandableFab` (`expandable-fab.android.tsx`), driven by pure-TS `src/lib/android-nav-layout.ts`, group all 4 tabs (`Tổng quan`, `Giao dịch`, `Thống kê`, `Tiện ích`) in one floating pill bar with a separated far-right circular `#1ed760` `+` button expanding 3 right-aligned vertical quick-action pills upward (`Ghi thu/chi`, `Chụp hóa đơn`, `Chụp ảnh nhanh`) clear of the bar; tapping `Ghi thu/chi` opens `TransactionFormDialog` directly as a centered pop-up.
+- Pure-TS zero-RN-import client logic modules under `apps/client/src/lib/` (unit-tested via `apps/client/test/*.test.mjs`):
+  - `sha256.ts` and `src/services/bank-notification-parser.ts`: 4-app bank parser (BIDV, VietinBank, Techcombank, MoMo).
+  - `bank-wallet-match.ts`: single source of truth for 12-brand `detectBankBrand` (with `đ`/`Đ` normalization, re-exported by `BankBrandIcon`), `findMatchingAccountId` (priority: matching `defaultAccountId` > primary type `BANK`/`E_WALLET` > first active match; returns `''` when unmatched), and `resolveNotificationAccountId` (preserves active manual picks).
+  - `keyboard-avoidance.ts` + shared RN hook `src/hooks/use-keyboard-height.ts` (`useKeyboardHeight`): deterministic Android edge-to-edge IME layout calculation and padding/maxHeight clamping (no-op on Web), wired across `TransactionFormDialog`, `AccountFormDialog`, `ReconcileAccountDialog`, `CategoriesPanel`, `BottomSheet`, `Dialog`, `AuthForm`, and `app-shell.android.tsx` (which hides the bottom dock/FAB and pads scroll content while the keyboard is open).
+  - `android-nav-layout.ts`: 4-tab bar + far-right `+` button and upward 3-action pill geometry.
+- `BankImportTray` (`src/components/native/bank-import-tray.tsx`): mounted at the top of `screens/transactions.tsx`, collapses silently when empty (or shows a 1-line Android permission strip when ungranted), auto-selects brand-matching active wallets via `resolveNotificationAccountId`, displays `Chọn ví` with `Ghi sổ` disabled and confirm guarded when unmatched, and confirms/ignores `PENDING` items safely on Android & Web.
+- `TransactionFormDialog`, `DropdownSelect` (true floating `Modal` dropdown via `measureInWindow`), `DeleteTransactionDialog`, `BankBrandIcon`, and `TransactionDetailPopup`: centered anti-slop pop-ups using native Android OS `DatePickerDialog` & `TimePickerDialog` (`NativeDateTimePickerModule`) and Web `<input type="date|time">`.
+- `screens/transactions.tsx`: live API ledger with unified compact filter bar (`Mọi thời gian`, `Mọi ví` with bank logos, `Mọi danh mục`), date-grouped rows, centered SVG empty state, cursor `Tải thêm`, and centered detail pop-up; leaves `components/native/transaction-list.tsx` and mock screens untouched.

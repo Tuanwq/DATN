@@ -30,20 +30,23 @@ import {
 } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
 import { useWindowLayout } from '@/hooks/use-window-layout'
 import { computeCategoryReorderPatches, moveCustomCategoryInDraft } from '@/lib/accounts-view'
+import { computeModalKeyboardLayout } from '@/lib/keyboard-avoidance'
 import {
   CategoriesApiError,
   createCategory,
@@ -163,9 +166,22 @@ export function CategoriesPanel({
   const { colors, themeStyle, resolvedTheme } = useTheme()
   const { wide } = useWindowLayout()
   const { height: winHeight } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   const { showToast } = useToast()
 
   const prevCreateNonceRef = useRef(createNonce)
+  const formScrollRef = useRef<ScrollView>(null)
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const nameFieldFocusedRef = useRef(false)
+  const modalLayout = computeModalKeyboardLayout({
+    windowHeight: winHeight,
+    keyboardHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    maxHeightRatio: 0.9,
+    platform: Platform.OS,
+  })
   const [draftCategories, setDraftCategories] = useState<Category[]>(categories)
   const [savingOrder, setSavingOrder] = useState(false)
   const [activeTab, setActiveTab] = useState<CategoryType>('EXPENSE')
@@ -211,7 +227,27 @@ export function CategoriesPanel({
     }
     setFormError(null)
     setSubmitting(false)
+    nameFieldFocusedRef.current = false
   }, [formOpen, editingCategory, activeTab])
+
+  function scheduleScrollToName() {
+    if (Platform.OS === 'web') return
+    if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      formScrollRef.current?.scrollTo({ y: 140, animated: true })
+    }, 120)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!formOpen || !modalLayout.isKeyboardVisible || !nameFieldFocusedRef.current) return
+    scheduleScrollToName()
+  }, [formOpen, modalLayout.isKeyboardVisible])
 
   useEffect(() => {
     if (!deletingCategory) return
@@ -498,10 +534,15 @@ export function CategoriesPanel({
           statusBarTranslucent
           onRequestClose={() => setFormOpen(false)}
         >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          <View
             className="flex-1 items-center justify-center px-3.5"
-            style={themeStyle}
+            style={[
+              themeStyle,
+              {
+                paddingTop: modalLayout.paddingTop,
+                paddingBottom: modalLayout.paddingBottom,
+              },
+            ]}
           >
             <Pressable
               className="absolute inset-0 bg-black/50"
@@ -516,7 +557,7 @@ export function CategoriesPanel({
               className="w-full max-w-[440px] rounded-[24px] border border-border bg-card"
               style={[
                 categoryStyles.popupCard,
-                { backgroundColor: colors.card, maxHeight: winHeight * 0.9 },
+                { backgroundColor: colors.card, maxHeight: modalLayout.cardMaxHeight },
               ]}
             >
               <View className="flex-row items-center justify-between border-b border-divider px-5 py-3.5">
@@ -537,7 +578,7 @@ export function CategoriesPanel({
                 </Pressable>
               </View>
 
-              <AppScrollView keyboardShouldPersistTaps="handled">
+              <AppScrollView ref={formScrollRef} keyboardShouldPersistTaps="handled">
                 <View className="gap-4 p-5">
                   <View
                     className={`rounded-2xl bg-input/60 px-4 py-3.5 ${
@@ -696,6 +737,13 @@ export function CategoriesPanel({
                       maxLength={80}
                       editable={!submitting}
                       autoFocus={Platform.OS === 'web'}
+                      onFocus={() => {
+                        nameFieldFocusedRef.current = true
+                        scheduleScrollToName()
+                      }}
+                      onBlur={() => {
+                        nameFieldFocusedRef.current = false
+                      }}
                       className="py-1 text-[15px] font-semibold text-foreground web:outline-none"
                       style={{ color: colors.foreground }}
                     />
@@ -783,7 +831,7 @@ export function CategoriesPanel({
                 </View>
               </AppScrollView>
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </Modal>
       ) : null}
 

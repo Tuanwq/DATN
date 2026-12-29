@@ -4,25 +4,32 @@ import { Link, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ChartNoAxesColumn, Grid2X2, House, ReceiptText, Settings, Target, TrendingUp, Wallet } from 'lucide-react-native'
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View, type ScrollView } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions, type ScrollView } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ExpandableFab, quickActions, type QuickAction } from '@/components/native/expandable-fab.android'
 import { OverviewHeaderActions } from '@/components/native/overview-header'
 import { TransactionFormDialog } from '@/components/native/transaction-form-dialog'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
 import { usePersonalProfile } from '@/hooks/use-personal-profile'
+import {
+  ANDROID_NAV_TABS,
+  computeAndroidNavGeometry,
+  type AndroidNavTabKey,
+} from '@/lib/android-nav-layout'
+import { computeScreenKeyboardPadding } from '@/lib/keyboard-avoidance'
 import { fetchAccounts } from '@/services/accounts-api'
 import { fetchCategories } from '@/services/categories-api'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { Dialog } from '@/ui/dialog'
 import { AppScrollView, AppText, IconTile, MutedText } from '@/ui/primitives'
 
-const tabs = [
-  { to: '/', label: 'Tổng quan', icon: House },
-  { to: '/giao-dich', label: 'Giao dịch', icon: ReceiptText },
-  null,
-  { to: '/thong-ke', label: 'Thống kê', icon: ChartNoAxesColumn },
-] as const
+const tabIcons: Record<AndroidNavTabKey, typeof House> = {
+  overview: House,
+  transactions: ReceiptText,
+  statistics: ChartNoAxesColumn,
+  utilities: Grid2X2,
+}
 
 const utilities = [
   { to: '/tai-khoan', label: 'Tài khoản', icon: Wallet },
@@ -32,10 +39,6 @@ const utilities = [
 ] as const
 
 type Panel = 'notifications' | 'utilities' | QuickAction
-
-// Keep the FAB centered over the middle slot at every viewport width.
-const barHeight = 72
-const barBottom = 12
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -47,9 +50,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [quickCategories, setQuickCategories] = useState<Category[]>([])
   const { colors, themeStyle, resolvedTheme } = useTheme()
   const { profile } = usePersonalProfile()
+  const { width } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight, isKeyboardVisible, windowShrink } = useKeyboardHeight()
+  const geometry = computeAndroidNavGeometry({
+    viewportWidth: width,
+    safeLeft: insets.left,
+    safeRight: insets.right,
+  })
+  const keyboardPadding = computeScreenKeyboardPadding({
+    keyboardHeight,
+    bottomInset: insets.bottom,
+    windowShrink,
+    extraGap: 16,
+    platform: Platform.OS,
+  })
   const utilitySelected = utilities.some(({ to }) => pathname === to)
   const quickAction = quickActions.find(({ id }) => panel === id)
   const dialogTitle = quickAction?.label ?? 'Thông báo'
+  const isDark = resolvedTheme === 'dark'
 
   const loadQuickRecordMeta = useCallback(async () => {
     try {
@@ -60,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setQuickAccounts(accountsResult.accounts)
       setQuickCategories(categoriesResult.categories)
     } catch {
-      // Keep previously loaded metadata if offline or transient error occurs.
+      return
     }
   }, [])
 
@@ -80,9 +99,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPanel(null)
   }, [pathname])
 
+  useEffect(() => {
+    if (isKeyboardVisible) {
+      setFabOpen(false)
+    }
+  }, [isKeyboardVisible])
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-1 bg-background" style={themeStyle}>
         <View className="flex-1" aria-hidden={isFabOpen}>
           <View className="mx-auto w-full max-w-[640px] flex-row items-center justify-between gap-3 px-4 pb-1 pt-2">
@@ -95,34 +120,86 @@ export function AppShell({ children }: { children: ReactNode }) {
             <OverviewHeaderActions onNotifications={() => setPanel('notifications')} />
           </View>
 
-          <AppScrollView ref={scroll} className="flex-1" keyboardShouldPersistTaps="handled">
-            <View role="main" className="mx-auto w-full max-w-[640px] gap-4 px-4 pb-4 pt-3">
-              {children}
-            </View>
-          </AppScrollView>
-
-          <View role="navigation" accessibilityLabel="Điều hướng chính" className="mx-auto w-full max-w-[640px] px-4 pt-1.5" style={{ paddingBottom: barBottom }}>
-            <View role="tablist" className="flex-row items-center rounded-[28px] border border-border bg-dock-bg px-1.5" style={styles.dock}>
-              {tabs.map((tab) => {
-                if (!tab) return <View key="quick-actions" className="flex-1" aria-hidden />
-                const { to, label, icon } = tab
-                return (
-                  <Link key={to} href={to} replace asChild>
-                    <Tab label={label} icon={icon} selected={pathname === to} />
-                  </Link>
-                )
-              })}
-              <Tab label="Tiện ích" icon={Grid2X2} selected={utilitySelected} onPress={() => setPanel('utilities')} />
-            </View>
+          <View
+            className="flex-1"
+            style={keyboardPadding > 0 ? { paddingBottom: keyboardPadding } : undefined}
+          >
+            <AppScrollView
+              ref={scroll}
+              className="flex-1"
+              contentContainerStyle={isKeyboardVisible ? styles.keyboardScrollContent : undefined}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View role="main" className="mx-auto w-full max-w-[640px] gap-4 px-4 pb-4 pt-3">
+                {children}
+              </View>
+            </AppScrollView>
           </View>
+
+          {!isKeyboardVisible && (
+            <View
+              role="navigation"
+              accessibilityLabel="Điều hướng chính"
+              className="mx-auto w-full pt-1.5"
+              style={{
+                maxWidth: geometry.maxShellWidth,
+                paddingHorizontal: geometry.horizontalPadding,
+                paddingBottom: geometry.barBottom,
+              }}
+            >
+              <View className="flex-row items-center" style={{ gap: geometry.fabGap }}>
+                <View
+                  role="tablist"
+                  className="min-w-0 flex-1 flex-row items-center border border-border bg-dock-bg px-1"
+                  style={[
+                    styles.dock,
+                    {
+                      height: geometry.barHeight,
+                      borderRadius: geometry.barHeight / 2,
+                      shadowOpacity: isDark ? 0.28 : 0.1,
+                      elevation: isDark ? 4 : 6,
+                    },
+                  ]}
+                >
+                  {ANDROID_NAV_TABS.map((tab) => {
+                    const icon = tabIcons[tab.key]
+                    if (tab.to === null) {
+                      return (
+                        <Tab
+                          key={tab.key}
+                          label={tab.label}
+                          icon={icon}
+                          selected={utilitySelected}
+                          onPress={() => setPanel('utilities')}
+                        />
+                      )
+                    }
+                    return (
+                      <Link key={tab.key} href={tab.to} replace asChild>
+                        <Tab label={tab.label} icon={icon} selected={pathname === tab.to} />
+                      </Link>
+                    )
+                  })}
+                </View>
+
+                <View
+                  style={{ width: geometry.fabSize, height: geometry.fabSize }}
+                  className="shrink-0"
+                  pointerEvents="none"
+                  aria-hidden
+                />
+              </View>
+            </View>
+          )}
         </View>
 
-        <ExpandableFab
-          isOpen={isFabOpen}
-          onOpenChange={setFabOpen}
-          onAction={handleQuickAction}
-          centerFromBottom={barBottom + barHeight / 2}
-        />
+        {!isKeyboardVisible && (
+          <ExpandableFab
+            isOpen={isFabOpen}
+            onOpenChange={setFabOpen}
+            onAction={handleQuickAction}
+          />
+        )}
 
         <BottomSheet title="Tiện ích" open={panel === 'utilities'} onClose={() => setPanel(null)}>
           <View className="-mx-1.5 flex-row flex-wrap pb-1">
@@ -183,12 +260,22 @@ function Tab({ label, icon: Icon, selected, ...props }: Omit<ComponentProps<type
       accessibilityRole="tab"
       accessibilityLabel={label}
       aria-selected={selected}
-      className="min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl active:opacity-70"
+      className="min-h-12 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-full px-0.5 active:opacity-70"
     >
-      <View className={`h-7 w-11 items-center justify-center rounded-full ${selected ? 'bg-nav-selected' : ''}`}>
-        <Icon size={19} color={selected ? colors['nav-ink'] : colors['muted-foreground']} strokeWidth={selected ? 2.4 : 2} aria-hidden />
+      <View className={`h-7 w-10 items-center justify-center rounded-full ${selected ? 'bg-nav-selected' : ''}`}>
+        <Icon
+          size={18}
+          color={selected ? colors['nav-ink'] : colors['muted-foreground']}
+          strokeWidth={selected ? 2.35 : 1.9}
+          aria-hidden
+        />
       </View>
-      <AppText tone={selected ? 'selected' : 'muted'} maxFontSizeMultiplier={1.3} numberOfLines={1} className={`text-center text-[10px] ${selected ? 'font-bold' : 'font-semibold'}`}>
+      <AppText
+        tone={selected ? 'selected' : 'muted'}
+        maxFontSizeMultiplier={1.25}
+        numberOfLines={1}
+        className={`text-center text-[10px] tracking-[-0.2px] ${selected ? 'font-bold' : 'font-semibold'}`}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -197,11 +284,11 @@ function Tab({ label, icon: Icon, selected, ...props }: Omit<ComponentProps<type
 
 const styles = StyleSheet.create({
   dock: {
-    height: barHeight,
-    elevation: 6,
     shadowColor: '#000000',
-    shadowOpacity: 0.14,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
+  },
+  keyboardScrollContent: {
+    paddingBottom: 16,
   },
 })

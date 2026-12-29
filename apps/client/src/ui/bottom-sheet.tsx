@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
+import { computeBottomSheetKeyboardLayout } from '@/lib/keyboard-avoidance'
 import { AppScrollView, AppText } from '@/ui/primitives'
 
 export function BottomSheet({
@@ -17,9 +20,18 @@ export function BottomSheet({
 }) {
   const { colors, themeStyle } = useTheme()
   const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   if (!open) return null
 
   const isWeb = Platform.OS === 'web'
+  const sheetLayout = computeBottomSheetKeyboardLayout({
+    windowHeight: height,
+    keyboardHeight,
+    topInset: insets.top,
+    maxHeightRatio: 0.85,
+    platform: Platform.OS,
+  })
 
   return (
     <Modal
@@ -28,10 +40,14 @@ export function BottomSheet({
       aria-label={title}
       onRequestClose={onClose}
       animationType={isWeb ? 'fade' : 'slide'}
+      statusBarTranslucent
     >
       <View
         className={isWeb ? 'flex-1 items-center justify-center px-4' : 'flex-1 justify-end'}
-        style={themeStyle}
+        style={[
+          themeStyle,
+          !isWeb ? { paddingBottom: sheetLayout.paddingBottom } : undefined,
+        ]}
       >
         <Pressable
           className="absolute inset-0 bg-black/45"
@@ -62,8 +78,11 @@ export function BottomSheet({
           </View>
         ) : (
           <View
-            className="rounded-t-[28px] border-x border-t border-border bg-card px-4 pb-6 pt-3"
-            style={{ maxHeight: height * 0.85 }}
+            className="rounded-t-[28px] border-x border-t border-border bg-card px-4 pt-3"
+            style={{
+              maxHeight: sheetLayout.sheetMaxHeight,
+              paddingBottom: sheetLayout.isKeyboardVisible ? 16 : Math.max(insets.bottom, 24),
+            }}
           >
             <View className="mb-3 items-center" aria-hidden>
               <View className="h-1 w-10 rounded-full bg-border" />

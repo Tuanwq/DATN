@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
-import { Modal, Pressable, View, useWindowDimensions } from 'react-native'
+import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AlertTriangle, X, type LucideIcon } from 'lucide-react-native'
 import { useTheme } from '@/hooks/use-appearance'
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height'
+import { computeModalKeyboardLayout } from '@/lib/keyboard-avoidance'
 import { AppScrollView, AppText, Button, Card, IconTile, MutedText, type Tone } from '@/ui/primitives'
 
 export function Dialog({
@@ -21,16 +24,43 @@ export function Dialog({
 }) {
   const { themeStyle } = useTheme()
   const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { keyboardHeight } = useKeyboardHeight()
   if (!open) return null
+
+  const modalLayout = computeModalKeyboardLayout({
+    windowHeight: height,
+    keyboardHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    maxHeightRatio: 0.8,
+    platform: Platform.OS,
+  })
 
   const borderClass = tone === 'danger' ? 'border-danger' : tone === 'warning' ? 'border-warning' : ''
   const iconTone: Tone = tone === 'danger' ? 'rose' : tone === 'warning' ? 'amber' : 'green'
 
   return (
-    <Modal transparent visible aria-label={title} onRequestClose={onClose} animationType="fade">
-      <View className="flex-1 items-center justify-center px-4" style={themeStyle}>
+    <Modal
+      transparent
+      visible
+      aria-label={title}
+      onRequestClose={onClose}
+      animationType="fade"
+      statusBarTranslucent
+    >
+      <View
+        className="flex-1 items-center justify-center px-4"
+        style={[
+          themeStyle,
+          {
+            paddingTop: modalLayout.paddingTop,
+            paddingBottom: modalLayout.paddingBottom,
+          },
+        ]}
+      >
         <Pressable className="absolute inset-0 bg-black/45" onPress={onClose} accessible={false} focusable={false} aria-hidden />
-        <Card className={`w-full max-w-md rounded-[24px] p-5 ${borderClass}`} style={{ maxHeight: height * 0.8 }}>
+        <Card className={`w-full max-w-md rounded-[24px] p-5 ${borderClass}`} style={{ maxHeight: modalLayout.cardMaxHeight }}>
           <View className="mb-3 flex-row items-center justify-between gap-2 border-b border-divider pb-3">
             <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
               {headerIcon && <IconTile icon={headerIcon} tone={iconTone} />}
